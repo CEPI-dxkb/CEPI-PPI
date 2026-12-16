@@ -1,0 +1,3429 @@
+<style>
+/* Layout: one narrow reading column for prose, full-width instrument panels for
+   tracks and charts; the sequence ribbon reflows to whatever width it is given. */
+:root {
+  --page:#f3f5f8; --surface:#ffffff; --surface-2:#f8fafc; --surface-3:#eef1f5;
+  --ink:#0d1117; --ink-2:#48525f; --muted:#79828f;
+  --rule:#e2e7ed; --rule-2:#eff2f6;
+  --a:#2a78d6; --b:#eb6834;
+  --bar-dim:#ccd3dc;
+  --warn:#fab219; --warn-ink:#6b4703;
+  --enrich:#d03b3b; --deplete:#2a78d6; --mid:#dfe3e8;
+  --focus:#2a78d6;
+
+  /* sequential ramp, chain A (blue) — pale to saturated */
+  --ra1:#eaf2fd; --ra2:#cde2fb; --ra3:#9ec5f4; --ra4:#2a78d6; --ra5:#1c5cab; --ra6:#104281;
+  /* sequential ramp, chain B (orange) */
+  --rb1:#fdf5f0; --rb2:#fbe0d0; --rb3:#f7be9c; --rb4:#cf4e1b; --rb5:#a53c14; --rb6:#7d2c0f;
+  /* ink paired to ramp steps 1–3 and 4–6 */
+  --rk-lo:#0d1117; --rk-hi:#ffffff;
+  --ulink:#000000;   /* interacting-residue underline: one colour, opposite the scheme */
+
+  /* Fonts already installed on the machine, named explicitly rather than left to
+     system-ui. Two reasons. The report used to load IBM Plex from Google Fonts,
+     which meant every reader's browser made an outbound request to a third party
+     to read a result -- and a reader behind a firewall, or offline with a
+     downloaded copy, silently got a different font. The other reason is export:
+     a figure saved as PNG or SVG is detached from the page and cannot load a web
+     font, so the saved figure never matched what was on screen. Named system
+     fonts resolve the same way on screen, in the PNG, and in an SVG opened in
+     Illustrator or Inkscape.
+     Arial is on Windows and macOS and is metric-compatible with Liberation Sans
+     on Linux; Arial Narrow is the condensed face where it exists and falls back
+     to Arial, which only makes labels wider, never broken. */
+  --sans:Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif;
+  --cond:"Arial Narrow", "Liberation Sans Narrow", Arial, "Helvetica Neue", sans-serif;
+  --mono:Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page:#0b0d10; --surface:#15181c; --surface-2:#1b1f24; --surface-3:#22272d;
+    --ink:#f1f4f8; --ink-2:#b2bbc6; --muted:#848d99;
+    --rule:#262c33; --rule-2:#1f242a;
+    --a:#3987e5; --b:#d95926;
+    --bar-dim:#2f353d;
+    --warn:#fab219; --warn-ink:#fde2a6;
+    --enrich:#e66767; --deplete:#3987e5; --mid:#343a42;
+    --focus:#6da7ec;
+    --ra1:#16222e; --ra2:#1a3250; --ra3:#205088; --ra4:#2a78d6; --ra5:#6da7ec; --ra6:#b7d3f6;
+    --rb1:#1d1613; --rb2:#3a2317; --rb3:#6b3520; --rb4:#d9631f; --rb5:#e8814d; --rb6:#f7b694;
+    --rk-lo:#c9d1db; --rk-hi:#0d1117;
+    --ulink:#ffffff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page:#0b0d10; --surface:#15181c; --surface-2:#1b1f24; --surface-3:#22272d;
+  --ink:#f1f4f8; --ink-2:#b2bbc6; --muted:#848d99;
+  --rule:#262c33; --rule-2:#1f242a;
+  --a:#3987e5; --b:#d95926;
+  --bar-dim:#2f353d;
+  --warn:#fab219; --warn-ink:#fde2a6;
+  --enrich:#e66767; --deplete:#3987e5; --mid:#343a42;
+  --focus:#6da7ec;
+  --ra1:#16222e; --ra2:#1a3250; --ra3:#205088; --ra4:#2a78d6; --ra5:#6da7ec; --ra6:#b7d3f6;
+  --rb1:#1d1613; --rb2:#3a2317; --rb3:#6b3520; --rb4:#d9631f; --rb5:#e8814d; --rb6:#f7b694;
+  --rk-lo:#c9d1db; --rk-hi:#0d1117;
+  --ulink:#ffffff;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--page); color: var(--ink);
+  font-family: var(--sans); font-size: 15px; line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding-inline: 16px; padding-block: 0 56px; }
+
+/* ---------- masthead ---------- */
+.mast { border-bottom: 1px solid var(--rule); padding-block: 26px 20px; }
+.eyebrow {
+  font-family: var(--cond); font-weight: 600; font-size: 11.5px;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+}
+.eyebrow .sep { color: var(--rule); }
+h1 {
+  font-family: var(--cond); font-weight: 700; font-size: clamp(28px, 6vw, 42px);
+  line-height: 1.04; letter-spacing: -.012em; margin: 10px 0 0; text-wrap: balance;
+}
+.jobname {
+  font-family: var(--mono); font-size: 13px; color: var(--ink-2);
+  margin-top: 8px; word-break: break-all;
+}
+
+/* run metadata strip */
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(146px, 1fr)); gap: 1px;
+        background: var(--rule); border: 1px solid var(--rule); margin-top: 20px; }
+.meta div { background: var(--surface); padding: 10px 12px; }
+.meta dt { font-family: var(--cond); font-weight: 600; font-size: 10.5px; letter-spacing: .09em;
+           text-transform: uppercase; color: var(--muted); margin: 0 0 3px; }
+.meta dd { margin: 0; font-family: var(--mono); font-size: 12.5px; color: var(--ink);
+           font-variant-numeric: tabular-nums; word-break: break-word; }
+
+/* ---------- notices ---------- */
+.notice { display: flex; gap: 11px; align-items: flex-start; margin-top: 18px;
+          padding: 12px 14px; border: 1px solid var(--rule); background: var(--surface-2);
+          border-left: 3px solid var(--warn); }
+.notice svg { flex: none; margin-top: 2px; }
+.notice p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+.notice strong { color: var(--ink); font-weight: 600; }
+.notice .ntitle { font-family: var(--cond); font-weight: 700; font-size: 12px;
+                  letter-spacing: .07em; text-transform: uppercase; color: var(--warn-ink);
+                  display: block; margin-bottom: 3px; }
+/* the pair's id in the output files, so the reader can find this row there */
+.notice .nref { display: block; margin-top: 4px; font-family: var(--mono);
+                font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+
+/* ---------- table of contents (left rail) ---------- */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+.content { min-width: 0; }
+.toclabel { display: none; }
+.toc-toggle { display: flex; align-items: center; gap: 7px; width: 100%;
+              margin-top: 18px; padding: 9px 12px; cursor: pointer;
+              background: var(--surface); border: 1px solid var(--rule);
+              font-family: var(--cond); font-weight: 600; font-size: 12px;
+              letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2);
+              border-radius: 2px; }
+.toc-toggle:hover { border-color: var(--muted); }
+.toc-toggle svg { transition: transform .15s; }
+.toc[data-open="true"] .toc-toggle svg { transform: rotate(-180deg); }
+
+#toclist { list-style: none; margin: 10px 0 0; padding: 0;
+           border-left: 1px solid var(--rule); display: none; }
+.toc[data-open="true"] #toclist { display: block; }
+#toclist li { margin: 0; }
+#toclist a { display: block; margin-left: -1px; padding: 5px 0 5px 13px;
+             border-left: 2px solid transparent; text-decoration: none;
+             font-family: var(--cond); font-weight: 600; font-size: 12.5px;
+             line-height: 1.3; color: var(--ink-2); }
+#toclist a:hover { color: var(--ink); border-left-color: var(--muted); }
+#toclist a[aria-current="true"] { color: var(--a); border-left-color: var(--a); }
+
+@media (min-width: 900px) {
+  .layout { grid-template-columns: 158px minmax(0, 1fr); gap: 40px;
+            align-items: start; }
+  .toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 18px);
+         padding-top: 44px; }
+  .toclabel { display: block; font-family: var(--cond); font-weight: 700;
+              font-size: 14px; letter-spacing: .09em; text-transform: uppercase;
+              color: var(--ink); margin: 0 0 11px; }
+  .toc-toggle { display: none; }
+  #toclist { display: block; margin-top: 0; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: reduce) { .toc-toggle svg { transition: none; } }
+
+/* ---------- sections ---------- */
+section { margin-top: 44px; scroll-margin-top: 14px; }
+/* Set apart from the job's results above it: the extra space and the rule say
+   this is reference material, not another finding. */
+section.s-apart { margin-top: 84px; padding-top: 30px;
+                  border-top: 2px solid var(--rule); }
+#toclist li.navapart { margin-top: 14px; padding-top: 10px;
+                       border-top: 1px solid var(--rule); }
+/* anchor jumps must clear whatever the sticky bars are currently occupying */
+@media (min-width: 900px) {
+  section { scroll-margin-top: calc(22px + var(--stickyh, 0px)); }
+}
+.shead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px;
+         border-bottom: 1px solid var(--rule); padding-bottom: 9px; margin-bottom: 20px; }
+.shead h2 { font-family: var(--cond); font-weight: 700; font-size: 19px; letter-spacing: -.004em;
+            margin: 0; }
+.shead .hint { font-size: 12.5px; color: var(--muted); margin: 0; }
+/* pushed to the end of the heading row, clear of the hint text */
+.shead .tsvbtn { margin-left: auto; flex: none; align-self: center; }
+.prose { max-width: 64ch; }
+.prose p { margin: 0 0 12px; color: var(--ink-2); }
+.prose p strong { color: var(--ink); font-weight: 600; }
+.prose h3 { font-family: var(--cond); font-weight: 700; font-size: 14px; letter-spacing: .02em;
+            margin: 22px 0 7px; color: var(--ink); }
+code, .m { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
+code { background: var(--surface-3); padding: 1px 5px; border-radius: 2px; }
+
+/* ---------- pair selector ---------- */
+.pairpick { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 10px; margin-top: 20px; background: var(--surface);
+            border: 1px solid var(--rule); padding: 16px; }
+@media (min-width: 900px) {
+  .pairpick { position: sticky; z-index: 21;
+              top: calc(env(safe-area-inset-top, 0px) + 10px); }
+  .pairpick.stuck { border-color: var(--muted); border-bottom-color: var(--rule); }
+}
+/* The selector floats away from its section heading as soon as the page scrolls,
+   so it carries its own name. Always shown rather than only while stuck: a label
+   that appears and disappears changes the bar's height, which shifts everything
+   below it. The controls bar below is labelled the same way. */
+.picklabel { grid-column: 1 / -1; font-family: var(--cond); font-weight: 600;
+             font-size: 11px; letter-spacing: .09em; text-transform: uppercase;
+             color: var(--muted); display: flex; align-items: baseline; gap: 8px; }
+.picklabel .pickcount { font-family: var(--mono); letter-spacing: 0;
+                        text-transform: none; font-size: 11px; }
+/* the selector and the selected pair's chains are different things; this band
+   is what keeps them from reading as one row of six cards */
+.subhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
+           margin: 34px 0 16px; padding-top: 15px; border-top: 1px solid var(--rule); }
+.subeyebrow { font-family: var(--cond); font-weight: 700; font-size: 10.5px;
+              letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.subid { font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
+button.pairbtn { display: block; text-align: left; background: var(--surface);
+                 border: 1px solid var(--rule); border-left: 3px solid var(--rule);
+                 padding: 10px 13px; cursor: pointer; font-family: var(--sans);
+                 color: var(--ink-2); min-width: 0; }
+button.pairbtn:hover { border-color: var(--muted); border-left-color: var(--muted); }
+button.pairbtn[aria-pressed="true"] { border-color: var(--rule);
+  border-left-color: var(--a); background: var(--surface-2); color: var(--ink); }
+/* the output id can be long -- it carries both FASTA names -- so it wraps
+   inside the button rather than pushing the grid column wider */
+.pbid { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+        letter-spacing: .03em; overflow-wrap: anywhere; }
+.pblab { display: block; font-family: var(--cond); font-weight: 700; font-size: 14px;
+         margin-top: 2px; color: inherit; }
+button.pairbtn[aria-pressed="true"] .pblab { color: var(--a); }
+.pbmeta { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted);
+          margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+/* ---------- chain cards ---------- */
+.chains { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+.chain { background: var(--surface); border: 1px solid var(--rule); padding: 15px 16px;
+         min-width: 0; border-top: 3px solid var(--ck); }
+.chain .role { font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: .11em;
+               text-transform: uppercase; color: var(--ck); display: flex; align-items: center;
+               gap: 7px; }
+.chain .role .dot { width: 9px; height: 9px; background: var(--ck); flex: none; }
+.chain .pid { font-family: var(--mono); font-weight: 500; font-size: 15px; margin-top: 7px;
+              word-break: break-all; }
+.chain .pname { font-size: 13.5px; color: var(--ink-2); margin-top: 3px; }
+.chain .nodesc { color: var(--muted); font-style: italic; }
+.chain .plen { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 9px;
+               padding-top: 9px; border-top: 1px solid var(--rule-2);
+               font-variant-numeric: tabular-nums; }
+
+/* ---------- controls ---------- */
+.controls { background: var(--surface); border: 1px solid var(--rule); padding: 22px;
+            display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 18px 24px;
+            align-items: end; margin-top: 20px; }
+/* Follows the reader down the report so the threshold can be changed while
+   looking at any figure. Only above 900px: on a phone it would eat the screen. */
+@media (min-width: 900px) {
+  .controls { position: sticky; z-index: 20;
+              top: calc(env(safe-area-inset-top, 0px) + 10px + var(--pickh, 0px)); }
+  .controls.stuck { box-shadow: 0 6px 20px rgba(0,0,0,.10);
+                    border-color: var(--muted); }
+  .pairpick.stuck + * { margin-top: 0; }
+}
+.tiles-wrap { margin-top: 14px; }
+@media (max-width: 620px) { .controls { grid-template-columns: 1fr; align-items: stretch; } }
+.ctl label { font-family: var(--cond); font-weight: 600; font-size: 11px; letter-spacing: .09em;
+             text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 7px; }
+.thrrow { display: flex; align-items: center; gap: 14px; }
+input.thrval { font-family: var(--mono); font-weight: 600; font-size: 25px;
+              color: var(--ink); font-variant-numeric: tabular-nums;
+              width: 3.4em; flex: none; padding: 2px 2px 2px 6px;
+              background: var(--surface); border: 1px solid transparent;
+              border-radius: 2px; }
+input.thrval:hover { border-color: var(--rule); }
+input.thrval:focus { border-color: var(--a); }
+input[type=range] { flex: 1; min-width: 0; accent-color: var(--a); height: 22px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.stepper { display: flex; align-items: baseline; gap: 7px; }
+.stepper input[type=number] {
+  width: 5.2em; padding: 6px 4px 6px 9px; background: var(--surface);
+  border: 1px solid var(--rule); border-radius: 2px; color: var(--ink);
+  font-family: var(--mono); font-weight: 600; font-size: 17px;
+  font-variant-numeric: tabular-nums; }
+.stepper input[type=number]:hover { border-color: var(--muted); }
+.stepper .unit { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+.stepper .range { font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+                  font-variant-numeric: tabular-nums; }
+button.chip, button.copy {
+  font-family: var(--cond); font-weight: 600; font-size: 12px; letter-spacing: .04em;
+  color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--rule);
+  padding: 6px 11px; cursor: pointer; border-radius: 2px;
+}
+/* Where a figure built only for saving sits while its paint is read off it: in
+   the document and painted, so the colours resolve, but out of sight. */
+.offstage { position: absolute; left: -99999px; top: 0; width: 1100px; }
+
+/* Save control: one label and one segment per available format, joined into a
+   single control so a panel's title row carries one object rather than two
+   competing buttons. */
+.savectl { display: flex; align-items: stretch; flex: none; }
+.savectl .savelab { font-family: var(--cond); font-weight: 600; font-size: 11px;
+                    letter-spacing: .07em; text-transform: uppercase;
+                    color: var(--muted); display: flex; align-items: center;
+                    padding-right: 7px; }
+button.savebtn { font-family: var(--cond); font-weight: 600; font-size: 11.5px;
+                 letter-spacing: .05em; color: var(--ink-2); background: var(--surface-2);
+                 border: 1px solid var(--rule); padding: 5px 9px; cursor: pointer;
+                 min-width: 42px; }
+button.savebtn + button.savebtn { margin-left: -1px; }
+.savectl button.savebtn:first-of-type { border-radius: 2px 0 0 2px; }
+.savectl button.savebtn:last-of-type { border-radius: 0 2px 2px 0; }
+.savectl button.savebtn:only-of-type { border-radius: 2px; }
+/* z-index lifts the whole outline above its neighbour, so the shared edge is
+   drawn by the hovered segment rather than clipped by the one beside it. */
+button.savebtn:hover:not(:disabled), button.savebtn:focus-visible {
+  border-color: var(--muted); color: var(--ink); position: relative; z-index: 1; }
+button.savebtn:disabled { opacity: .55; cursor: default; }
+button.chip[aria-pressed=true] { background: var(--a); border-color: var(--a); color: #fff; }
+button.chip:hover:not(:disabled), button.copy:hover { border-color: var(--muted); }
+button.chip:disabled { opacity: .4; cursor: default; }
+#thrreset { flex: none; white-space: nowrap; }
+
+/* downloads */
+.dlgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.dlhead { display: flex; align-items: center; gap: 12px; margin: 0 0 10px;
+          padding-bottom: 7px; border-bottom: 1px solid var(--rule); }
+#figwrap .dlhead { margin-top: 22px; }
+.dlgroup { font-family: var(--cond); font-weight: 700; font-size: 11px;
+           letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.dlallset { margin-left: auto; display: flex; align-items: center; gap: 8px;
+            flex-wrap: wrap; }
+button.dlall { background: var(--a); border-color: var(--a); color: #fff; }
+button.dlall:hover:not(:disabled) { border-color: var(--a); filter: brightness(1.08); }
+button.dlall:disabled { opacity: .5; cursor: default; filter: none; }
+button.dl:disabled { opacity: .55; cursor: default; }
+button.dl { display: flex; align-items: flex-start; gap: 11px; text-align: left; width: 100%;
+            background: var(--surface-2); border: 1px solid var(--rule); padding: 12px 13px;
+            cursor: pointer; border-radius: 2px; font-family: var(--sans); color: var(--ink); }
+button.dl:hover { border-color: var(--a); background: var(--surface-3); }
+button.dl svg { flex: none; margin-top: 2px; }
+button.dl .dt { font-family: var(--cond); font-weight: 700; font-size: 13px; display: block; }
+button.dl .dd { font-size: 12px; color: var(--muted); display: block; margin-top: 2px;
+                line-height: 1.4; }
+button.dl .dn { font-family: var(--mono); font-size: 10.5px; color: var(--ink-2);
+                display: block; margin-top: 5px; overflow-wrap: anywhere; }
+:where(button, input, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- stat tiles ---------- */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 1px;
+         background: var(--rule); border: 1px solid var(--rule); margin-top: 14px;
+         position: relative; z-index: 1; }
+/* three across puts each chain's three tiles on its own row */
+@media (min-width: 620px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Names the chain whose three tiles follow. Spans the whole grid row so the two
+   groups read as two blocks rather than six unattributed numbers; the dot alone
+   was not enough to say which sequence a figure came from. */
+.tilehead { grid-column: 1 / -1; background: var(--surface-2); padding: 8px 13px;
+            display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.tilehead .dot { width: 8px; height: 8px; flex: none; align-self: center; }
+.tilehead .throle { font-family: var(--cond); font-weight: 700; font-size: 11px;
+                    letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2);
+                    flex: none; }
+.tilehead .thid { font-family: var(--mono); font-size: 12px; color: var(--ink);
+                  overflow-wrap: anywhere; min-width: 0; }
+.tilehead .thlen { font-family: var(--mono); font-size: 11px; color: var(--muted);
+                   margin-left: auto; flex: none; font-variant-numeric: tabular-nums; }
+@media (max-width: 460px) { .tilehead .thlen { display: none; } }
+.tile { background: var(--surface); padding: 12px 13px; min-width: 0; }
+.tile .tl { font-family: var(--cond); font-weight: 600; font-size: 10.5px; letter-spacing: .08em;
+            text-transform: uppercase; color: var(--muted); display: flex; align-items: center;
+            gap: 6px; }
+.tile .tl .dot { width: 7px; height: 7px; flex: none; }
+.tile .tv { font-family: var(--mono); font-weight: 600; font-size: 22px; margin-top: 5px;
+            line-height: 1.1; }
+.tile .tu { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 2px;
+            font-variant-numeric: tabular-nums; }
+
+/* ---------- panels & charts ---------- */
+.panel { background: var(--surface); border: 1px solid var(--rule); padding: 15px 16px 12px;
+         margin-top: 14px; min-width: 0; }
+.ptitle { font-family: var(--cond); font-weight: 700; font-size: 13.5px; letter-spacing: .01em;
+          display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.ptitle .dot { width: 9px; height: 9px; flex: none; }
+/* The aggregate view switch. Pushed to the right of its panel title; the pressed
+   one is filled, so which view is showing reads without consulting the title. */
+.seg { margin-left: auto; display: inline-flex; gap: 6px; }
+.seg .chip { font-family: var(--cond); letter-spacing: .01em; }
+.seg .chip[aria-pressed="true"] { background: var(--ink-2); color: var(--surface);
+                                  border-color: var(--ink-2); }
+.pcap { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+.plot { position: relative; min-width: 0; }
+.plot svg { display: block; width: 100%; height: auto; }
+.tip { position: absolute; pointer-events: none; opacity: 0; transition: opacity .09s;
+       background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 3px 14px rgba(0,0,0,.14);
+       padding: 7px 9px; font-family: var(--mono); font-size: 11.5px; line-height: 1.45;
+       white-space: nowrap; z-index: 5; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tip b { font-weight: 600; }
+.tip .k { color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px;
+          font-family: var(--cond); font-weight: 500; font-size: 12px; color: var(--ink-2); }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 11px; height: 11px; flex: none; display: block; }
+.facets { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+
+/* The sequence ribbon used to be a grid of styled <div>s and had a page's worth
+   of CSS here. It is an SVG figure now (see drawRibbon), which is what lets it
+   be saved like every other figure, so the rules have gone with it.
+   These two stay: the attention legends still build a .rscale strip, and that
+   code is parked rather than deleted, so its styling has to be here for it. */
+.rscale { display: flex; gap: 0; box-shadow: 0 0 0 1px #fff, 0 0 0 2px #000; }
+.rscale i { width: 26px; height: 12px; display: block; }
+
+/* ---------- attention ---------- */
+.headgrid { display: grid; gap: 2px; margin-top: 10px; overflow-x: auto;
+            grid-auto-flow: row; }
+.headgrid button { width: 100%; aspect-ratio: 1; min-width: 13px; border: 1px solid transparent;
+                   padding: 0; cursor: pointer; background: var(--hc); border-radius: 1px; }
+.headgrid button:hover { border-color: var(--ink-2); }
+.headgrid button[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.headrow { display: contents; }
+.hglabel { font-family: var(--mono); font-size: 9.5px; color: var(--muted); line-height: 1;
+           display: flex; align-items: center; justify-content: flex-end; padding-right: 5px;
+           font-variant-numeric: tabular-nums; }
+.hgtop { font-family: var(--mono); font-size: 9px; color: var(--muted); text-align: center;
+         line-height: 1; padding-bottom: 3px; }
+#attmap canvas { display: block; width: 100%; height: auto; }
+
+/* ---------- tables ---------- */
+.tscroll { overflow-x: auto; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 7px 11px 7px 0; border-bottom: 1px solid var(--rule-2);
+         white-space: nowrap; }
+th { font-family: var(--cond); font-weight: 600; font-size: 10.5px; letter-spacing: .08em;
+     text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--rule); }
+td { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+td.k { color: var(--ink); font-weight: 500; }
+td.seq { white-space: nowrap; color: var(--ink); letter-spacing: .02em; }
+tr:last-child td { border-bottom: none; }
+.num { text-align: right; padding-right: 16px; }
+th.num { text-align: right; }
+.emptyrow { font-family: var(--sans); color: var(--muted); font-size: 13px; padding: 14px 0; }
+/* Job files: the contents column is prose, so it wraps and takes the text face
+   rather than the monospace the data tables want. Without this the table is
+   wider than the panel and the descriptions sit behind a horizontal scroll. */
+#filetab td.desc { white-space: normal; font-family: var(--sans); color: var(--muted);
+                   padding-left: 0; }
+#filetab td.grp { font-family: var(--sans); color: var(--muted); font-size: 12px;
+                  padding-top: 14px; }
+.ptbar { display: inline-block; height: 7px; background: var(--ck); vertical-align: middle;
+         margin-right: 7px; min-width: 2px; }
+
+/* ---------- footer ---------- */
+#prov { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px;
+         margin: 0 0 14px; }
+#prov dt { font-family: var(--cond); font-weight: 600; font-size: 10.5px; letter-spacing: .08em;
+           text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+#prov dd { margin: 0; font-family: var(--mono); font-size: 12px; color: var(--ink-2);
+           min-width: 0; overflow-wrap: anywhere; }
+#schema { font-size: 12.5px; color: var(--muted); margin: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+      white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+
+<header class="mast">
+  <div class="eyebrow">
+    <span>BV-BRC</span><span class="sep">/</span>
+    <span>Protein&ndash;Protein Interface Prediction</span><span class="sep">/</span>
+    <span>Analysis report</span>
+  </div>
+  <h1>Predicted interface residues</h1>
+  <div class="jobname" id="jobname"></div>
+  <dl class="meta" id="meta"></dl>
+
+  <!-- Shown only when the bundle says so. A report built from a real job sets
+       synthetic:false and this stays hidden; the prototype bundle sets it true
+       and the banner appears, which is the only thing that should ever put
+       placeholder numbers in front of a reader. -->
+  <div class="notice" role="note" id="synthnotice" hidden>
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 1.6 15 14H1L8 1.6Z" fill="none" stroke="var(--warn)" stroke-width="1.6"/>
+      <path d="M8 6v4M8 11.6v.9" stroke="var(--warn)" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+    <p>
+      <span class="ntitle">Design prototype &mdash; synthetic scores</span>
+      The sequences are real (UniProt <strong id="synthacc"></strong>), but every per-residue
+      probability on this page is a <strong>placeholder</strong> shaped to peak at residues
+      reported to contact the partner in PDB 6M0J. Nothing here is model output.
+      The layout, controls and derived statistics are what would ship.
+    </p>
+  </div>
+
+  <!-- Run-level caveats the builder found while assembling the bundle:
+       unmatched pair ids, repeated input sequences. Empty on a clean run. -->
+  <div id="runnotes"></div>
+</header>
+
+<div class="layout">
+
+<nav class="toc" id="toc" aria-label="Report sections" data-open="false">
+  <h2 class="toclabel">Contents</h2>
+  <button class="toc-toggle" id="toctoggle" type="button"
+          aria-expanded="false" aria-controls="toclist">
+    <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M2 4.2 6 8.2l4-4" fill="none" stroke="currentColor" stroke-width="1.7"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    Contents
+  </button>
+  <ol id="toclist"></ol>
+</nav>
+
+<main class="content">
+
+<section id="s-pair" data-nav="Pair Selector">
+  <div class="shead">
+    <h2>Pair Selector</h2>
+    <p class="hint">Select a protein-protein pair to see a detailed report.
+      Scores are partner-specific.</p>
+  </div>
+</section>
+
+<!-- Direct child of <main>, like the controls below, so it stays stuck for the
+     whole report instead of unsticking at the end of a short section. -->
+<div class="pairpick" id="pairpick" role="group" aria-label="Scored pair" hidden></div>
+
+<div class="subhead" id="chainhead" hidden>
+  <span class="subeyebrow">Selected pair</span>
+  <span class="subid" id="chainheadid"></span>
+</div>
+<div class="chains" id="chains"></div>
+<p class="pcap" id="pairnote" style="margin-top:12px" hidden></p>
+
+<section id="s-call" data-nav="Interface Parameters">
+  <div class="shead">
+    <h2>Interface Parameters</h2>
+    <p class="hint">The model emits an interaction probability for each residue; residues
+      with an interaction probability above a specified threshold are considered to be
+      interfacial. This model was tuned using a <span id="deft"></span> threshold.
+      The threshold can be adjusted manually as well.</p>
+  </div>
+</section>
+
+<!-- A direct child of <main> so it can stay stuck for the whole report: a sticky
+     element only sticks within its own parent's box, and inside the short section
+     above it would unstick almost immediately. -->
+<div class="controls" id="controls">
+  <div class="ctl">
+    <label for="thrval">Probability threshold</label>
+    <div class="thrrow">
+      <input type="number" class="thrval" id="thrval" min="0.01" max="0.99" step="0.01"
+             value="0.30" inputmode="decimal" aria-label="Probability threshold">
+      <input type="range" id="thr" min="0.01" max="0.99" step="0.01" value="0.30"
+             aria-describedby="thrhelp" aria-label="Probability threshold slider">
+      <button class="chip" id="thrreset" type="button"></button>
+    </div>
+    <p class="sr" id="thrhelp">Residues at or above this probability are taken as interfacial.</p>
+  </div>
+  <div class="ctl">
+    <label for="minlen">Minimum patch length</label>
+    <div class="stepper">
+      <input type="number" id="minlen" min="1" step="1" value="2"
+             inputmode="numeric" aria-describedby="minlenrange">
+      <span class="unit">aa</span>
+      <span class="range" id="minlenrange"></span>
+    </div>
+  </div>
+</div>
+
+<div class="tiles" id="tiles"></div>
+
+<section id="s-map" data-nav="Interface Map">
+  <div class="shead">
+    <h2>Interface Map</h2>
+    <p class="hint">Both sequences at one scale, so their lengths compare directly.
+      Hover the cursor over a patch for its position, length and peak probability.</p>
+  </div>
+  <!-- Title and settings written by refreshParamLines, like every other figure
+       whose content depends on them. -->
+  <div class="panel" data-params="thr minlen" data-title="Interface Patches">
+    <div class="ptitle"><span class="ptext"></span></div>
+    <div class="plot" id="map"><div class="tip" id="map-tip"></div></div>
+    <p class="pcap" style="margin-top:12px">
+      This figure shows the interfacial regions on each protein sequence. Note that this is
+      not a contact map and does not show which amino acids in the query sequence are binding
+      to particular amino acids in the target sequence.
+    </p>
+  </div>
+</section>
+
+<section id="s-track" data-nav="Probability">
+  <div class="shead">
+    <h2>Per-Residue Probability</h2>
+    <p class="hint">Hover the cursor over a residue for more information.</p>
+  </div>
+  <div id="tracks"></div>
+</section>
+
+<section id="s-ribbon" data-nav="Sequence">
+  <div class="shead">
+    <h2>Sequence</h2>
+    <p class="hint">Residues are shaded by probability; underlined residues are predicted
+      to be interacting. Hover the cursor over a residue for its position and probability.</p>
+  </div>
+  <div id="ribbons"></div>
+</section>
+
+<section id="s-patch" data-nav="Patches">
+  <div class="shead">
+    <h2>Interface Patches</h2>
+    <p class="hint">Each run of consecutive residues predicted to be interacting, longest
+      first. Positions follow the range in the sequence ID where there is one.</p>
+  </div>
+  <div id="patches"></div>
+</section>
+
+
+
+<section id="s-comp" data-nav="Composition">
+  <div class="shead">
+    <h2>Composition of Interfacial Residues</h2>
+    <p class="hint">Which amino acids turn up in the predicted interface more often than
+      elsewhere in the sequence. Hover the cursor over a bar in the score distribution
+      for the number of residues it holds.</p>
+  </div>
+  <div class="prose" style="margin-bottom:18px">
+    <p>
+      Each bar shows whether an amino acid turns up in the predicted interface more often
+      (right) or less often (left) than its share of the whole sequence, on a scale of doublings:
+      <strong>+1</strong> is twice as common, <strong>&minus;1</strong> half as common.
+      <code>n</code> is how many residues of that type are predicted to be interacting.
+    </p>
+  </div>
+  <div class="facets" id="enrich"></div>
+  <div class="panel" data-params="thr" data-title="Score Distribution"
+       style="margin-top:14px">
+    <div class="ptitle"><span class="ptext"></span></div>
+    <p class="pcap">Share of each protein sequence&rsquo;s residues that fall within a
+      particular probability range.</p>
+    <div class="plot" id="dist"><div class="tip" id="dist-tip"></div></div>
+  </div>
+</section>
+
+<!-- ATTENTION SECTION: TURNED OFF.
+
+     The whole section is parked inside a template element, so the browser
+     parses it but does not render it and it never enters the document. An
+     HTML comment could not be used: the markup below contains nested comments
+     and CSS custom properties, either of which would end a comment early and
+     spill the rest of the section back onto the page.
+
+     The maps are not wrong, but they are not yet worth showing to anyone: on
+     the one complex tested, the best heads reached roughly 2.5x the base rate
+     and the aggregates did worse than the best single head.
+
+     To turn it back on: delete this template open tag and its close below,
+     and set ATTENTION_ENABLED to true in the script. The producing side has
+     its own switch, params.save_attention in config.json.
+-->
+<template id="s-att-disabled">
+<section id="s-att" data-nav="Attention">
+  <div class="shead">
+    <h2>Attention</h2>
+    <p class="hint">Cross-chain attention, one head at a time.</p>
+  </div>
+
+  <!-- Shown when the run carried no attention for this pair. The section used to
+       fall back to seeded noise here; it does not any more, because a figure a
+       reader cannot distinguish from model output has no place in a job report. -->
+  <div class="notice" id="att-notice" role="note" style="margin-top:0" hidden>
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 1.6 15 14H1L8 1.6Z" fill="none" stroke="var(--warn)" stroke-width="1.6"/>
+      <path d="M8 6v4M8 11.6v.9" stroke="var(--warn)" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+    <p>
+      <span class="ntitle">Not available for this pair</span>
+      This run did not record attention, so there is nothing to draw. The per-residue
+      probabilities above are unaffected: attention is a diagnostic, not an input to the
+      prediction. What the run would have to record is described below.
+    </p>
+  </div>
+
+  <!-- All heads at once, before the per-head grid: 120 is more than anyone will
+       click through, so this is the way in. -->
+  <div class="panel" id="att-panel-agg" hidden>
+    <div class="ptitle">
+      <span id="aggtitle">All Heads</span>
+      <span class="seg" role="group" aria-label="aggregate view">
+        <button class="chip" id="agg-max" type="button" aria-pressed="true">Strongest head</button>
+        <button class="chip" id="agg-apc" type="button" aria-pressed="false">Corrected mean</button>
+      </span>
+    </div>
+    <p class="pcap" id="aggnote"></p>
+    <div class="plot" id="aggmap"><div class="tip" id="agg-tip"></div></div>
+    <div class="legend" id="agglegend"></div>
+    <p class="pcap" style="margin-top:10px">
+      Rows are chain B residues, columns chain A, the same axes as the per-head figure
+      below. Combining heads mixes together whatever each of them was doing, so the
+      caveats under that figure apply here with more force, not less. Nothing here is a
+      contact map.
+    </p>
+  </div>
+
+  <div class="panel" id="att-panel-sel" hidden>
+    <div class="ptitle">Head Selector</div>
+    <p class="pcap">Layer by head. Shading is that head&rsquo;s mean cross-chain attention mass,
+      scaled against the busiest head of this pair. Click a head to draw its map.</p>
+    <div class="headgrid" id="headgrid"></div>
+    <div class="legend" id="headlegend"></div>
+    <p class="pcap" id="headcount" style="margin-top:10px"></p>
+  </div>
+
+  <div class="panel" id="att-panel-map" hidden>
+    <div class="ptitle"><span id="atttitle">Cross-Attention Map</span></div>
+    <p class="pcap">
+      Rows are chain B residues, columns chain A. <span id="attcell"></span> Attention is
+      directional, and a cell here is the <strong>mean of both directions</strong> &mdash; how
+      much that A residue attends to that B residue, averaged with how much that B residue
+      attends back. Marginals show attention totalled along each axis.
+    </p>
+    <div class="plot" id="attmap"><div class="tip" id="att-tip"></div></div>
+    <div class="legend" id="attlegend"></div>
+  </div>
+
+  <div class="prose" style="margin-top:22px">
+    <h3>Attention Is Not a Contact Map</h3>
+    <p>
+      A bright cell means one head moved information between those two positions, not that the
+      residues touch. Heads specialise in things that have nothing to do with binding &mdash;
+      position, repeats, local composition &mdash; and a head that correlates with the interface on
+      this pair may not on the next. Attention weights also do not decompose the prediction:
+      the value written into each position matters as much as the weight, and six layers of mixing
+      sit between this map and the output. Treat it as a lead to follow, and keep the per-residue
+      probabilities as the result.
+    </p>
+    <p>
+      One further caution specific to this figure. Attention is normalised per direction: each
+      row of the raw matrix sums to one, so a weight means &ldquo;share of this position&rsquo;s
+      attention&rdquo; and not an absolute quantity. The two directions are normalised over
+      different denominators &mdash; A&rsquo;s over the whole pair as A sees it, B&rsquo;s as B
+      sees it &mdash; so the mean shown here is an average of two shares, not of two comparable
+      magnitudes. It is symmetric and easier to read than either direction alone, which is why
+      the report uses it; a head that is strongly one-directional is flattened by it. The
+      run&rsquo;s attention file keeps what is needed to tell them apart.
+    </p>
+
+    <h3 id="att-schema">What the Run Records</h3>
+    <p>
+      Full attention is too large to ship whole: six layers by twenty heads over a 195&times;597
+      cross-block is about 14 million floats. What the run writes is the reduced form below:
+      the cross-block only, normalised per head. One cell holds one residue of each chain
+      wherever the pair is small enough to carry that &mdash; roughly up to 50,000 residue pairs,
+      which is a 220&times;220 pair or a 100&times;500 one. Past that, cells cover a square block of
+      several residues each way rather than an uneven one, and the figure says which. The same
+      records are in the run&rsquo;s attention file, listed under <a href="#s-files">Job Files</a>.
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="tscroll">
+      <table>
+        <thead><tr><th>Field</th><th>Shape</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td class="k">n_layers, n_heads</td><td>scalars</td>
+              <td>from the model config, not assumed</td></tr>
+          <tr><td class="k">summary</td><td>n_layers &times; n_heads</td>
+              <td>one scalar per head; drives the selector grid</td></tr>
+          <tr><td class="k">bin_a, bin_b</td><td>scalars</td>
+              <td>residues per cell; equal, and 1 means one cell per residue</td></tr>
+          <tr><td class="k">maps</td><td>per head, ceil(L&#8336;/bin_a) &times; ceil(L_b/bin_b)</td>
+              <td>the binned cross-block, for selected heads only</td></tr>
+          <tr><td class="k">marginals</td><td>per head, L&#8336; and L_b</td>
+              <td>per-residue totals, unbinned</td></tr>
+          <tr><td class="k">direction</td><td>string</td>
+              <td>which direction the map holds; <code>mean</code> here</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="prose" style="margin-top:18px">
+    <p>
+      Cross-block only: attention within a chain is a different question and would double the
+      payload. The pair of chains is fixed per report, so the axes come from the pair already in
+      the bundle and are not repeated.
+    </p>
+  </div>
+</section>
+</template>
+
+<section id="s-skip" data-nav="Not Scored">
+  <div class="shead"><h2>Pairs Not Scored</h2></div>
+  <div id="skipped"></div>
+</section>
+
+<section id="s-model" data-nav="Model Information">
+  <div class="shead">
+    <h2>Model Information</h2>
+    <p class="hint">What produced the numbers on this page.</p>
+  </div>
+  <div class="panel">
+    <dl id="prov"></dl>
+    <p id="schema"></p>
+  </div>
+</section>
+
+<!-- The files the job itself produced, as opposed to the Downloads section
+     below, which is generated in the browser from the embedded data. -->
+<section id="s-files" data-nav="Job Files">
+  <div class="shead">
+    <h2>Job Files</h2>
+    <p class="hint">What the prediction step read and wrote.</p>
+  </div>
+  <div class="panel">
+    <div class="tscroll">
+      <table id="filetab"></table>
+    </div>
+    <p class="pcap" id="filecap"></p>
+  </div>
+</section>
+
+<section id="s-dl" data-nav="Downloads">
+  <div class="shead">
+    <h2>Downloads</h2>
+    <p class="hint">Files reflect the threshold and patch length set above.</p>
+  </div>
+  <div class="panel">
+    <!-- Three variants rather than one: a slide deck wants PNGs, a manuscript
+         wants SVGs, and someone who does not yet know wants both. Every variant
+         carries the same data files. -->
+    <div class="dlhead">
+      <span class="dlgroup">Data</span>
+      <!-- Each button names everything it puts in the archive. "Figures as PNG"
+           alone hid the fact that the data files come too, so a reader who
+           wanted both took two trips. -->
+      <div class="dlallset">
+        <button class="chip dlall" id="dlall-png" type="button">Text as TSV and Figures as PNG</button>
+        <button class="chip dlall" id="dlall-svg" type="button">Text as TSV and Figures as SVG</button>
+        <button class="chip dlall" id="dlall-both" type="button">Text as TSV and Figures as PNG + SVG</button>
+      </div>
+    </div>
+    <div class="dlgrid" id="dlgrid"></div>
+
+    <div id="figwrap" hidden>
+      <div class="dlhead"><span class="dlgroup">Figures</span></div>
+      <div class="dlgrid" id="figgrid"></div>
+    </div>
+
+    <p class="pcap" style="margin-top:16px">
+      Filenames carry the threshold, so downloading at several cutoffs will not overwrite.
+      The ZIP holds every file listed here at the current settings. In the deployed service
+      these sit in the job directory alongside the raw inference output.
+    </p>
+  </div>
+</section>
+<!-- Last, and set apart: the sections above are this job's results, this one is
+     background that does not change between jobs. -->
+<section id="s-read" class="s-apart" data-nav="How to Read These Results">
+  <div class="shead"><h2>How to Read These Results</h2></div>
+  <div class="prose">
+    <h3>Protein Interface Prediction</h3>
+    <p>
+      This service takes as input a query protein sequence and a target protein sequence. These sequences are then given to a token classification model which has been trained to predict which amino acid residues in the query protein will bind to the target protein, and vice versa. It thus outputs the probability that a residue is part of an interface for each amino acid in both the query and target protein sequences. This model DOES NOT predict IF those two proteins bind to each other; it assumes from the beginning that they do, and provides the most likely interfaces. This model DOES NOT predict if a particular amino acid in the query binds to a particular amino acid in the target (i.e., it does not generate a contact map.)
+    </p>
+    <h3>Model</h3>
+    <p>
+      This model treats interface prediction as a token classification problem. Given two interacting proteins, each amino acid in the query and the target protein is either part of an interface, or it is not. The model was trained to predict if a particular amino acid is part of the interface in a partner-specific manner. 
+    </p>
+    <h3>Length Limitations</h3>
+    <p>
+      The ESM-2 encoder can take a maximum of 1024 tokens. As the sequences are concatenated to each other when they are input to the model, the maximum length of a pair of proteins can be 1021 residues total - three control tokens are reserved to indicate the beginning and end of the concatenated sequences, as well as a separator token. If any of the protein pairs you submitted fall above that count, that information will be recorded in the <a href="#s-skip">Not Scored</a> section. For a long protein, submit the domain you care about rather than the full sequence. We DO NOT recommend "chopping up" sequences outside of domain boundaries and submitting them piecemeal, as the model has not been tested on that type of data and we make no guarantee of accuracy.
+    </p>
+    <h3>Probability Score</h3>
+    <p>
+      The model directly outputs a logit score for each residue; the higher the logit, the more likely the residue is to be part of the interface with the partnering protein. This is converted to a probability that a particular residue is part of an interface by using the sigmoid of the interfacial class logit. Those probabilities are visualized in this report.
+    </p>
+    <p>
+      Thus, every residue in the query and the target protein sequences carries a probability between 0 and 1 that it contacts the partnering sequence. Probabilities closer to zero indicate a residue is unlikely to be part of the interface; probabilities closer to 1 indicate a residue is highly likely to be part of the interface.
+    </p>
+
+    <h3>Probability Threshold</h3>
+    <p>
+      By default, this model uses a probability of 0.30 as the cutoff probability. If a probability is &ge; 0.30, the residue is predicted to bind the opposing protein. If the probability is &lt; 0.30, the residue is not predicted to bind the opposing protein. The probability threshold is so low because non-interacting residues make up more of the training data than interacting residues, so the model is biased towards predicting that residues are not part of an interface. The 0.30 cutoff was chosen because during training this cutoff provided the best tradeoff between sensitivity and specificity.
+    </p>
+    <p>
+      You should raise this threshold when you need a short list of amino acids that are highly likely to bind to the opposing protein and can afford to miss real contacts. You should lower this threshold when you are casting a wide net and will filter later by other evidence. 
+    </p>
+
+    <h3>Patches</h3>
+    <p>
+      We define a "patch" as a contiguous-in-sequence block of interfacial residues. Patches are useful for identifying the "main body" of an interface, which can be provided as guidance to some docking methods. By default, several modules on this page use a patch length of 2.
+    </p>
+
+    <h3>Sequence-based Prediction</h3>
+    <p>
+      This model does not require any information about the structures of the input proteins. This choice was deliberate, as in many instances protein structure is unavailable. While structure prediction methods are vastly improved, they are not reliable for intrinsically disordered proteins, which frequently bind other proteins.
+    </p>
+  </div>
+</section>
+
+
+
+
+</main>
+</div>
+
+</div>
+
+<script>
+const DATA = __DATA__;
+
+//
+// ATTENTION: TURNED OFF. The section's markup is parked in a template element
+// above, so none of its elements are in the document. Every attention entry
+// point below checks this first and does nothing, which is what keeps them from
+// reaching for elements that are not there.
+//
+// The code is all still here and still correct as far as it goes; the figures
+// just are not worth showing yet. Set this to true and un-park the section to
+// bring it back.
+//
+const ATTENTION_ENABLED = false;
+
+// Hide a section the bundle carries no data for before the contents rail is
+// built from the DOM, so the rail never links to something that is not there.
+// A bundle from the design prototype has no `files`; a job-built one always does.
+if (!(DATA.files || []).length) {
+  const fsec = document.getElementById("s-files");
+  if (fsec) fsec.hidden = true;
+}
+
+const AA = "ACDEFGHIKLMNPQRSTVWY".split("");
+const AA_NAME = {A:"Ala",C:"Cys",D:"Asp",E:"Glu",F:"Phe",G:"Gly",H:"His",I:"Ile",K:"Lys",
+  L:"Leu",M:"Met",N:"Asn",P:"Pro",Q:"Gln",R:"Arg",S:"Ser",T:"Thr",V:"Val",W:"Trp",Y:"Tyr",X:"Unk"};
+
+/* How a pair is named to the reader. `job_id` is the value in the `ids` column
+   of the output files, so it is the one that lets a panel here be matched to a
+   row in the TSVs; `pair_id` is the report's internal handle and is the
+   fallback for a bundle built before `job_id` existed. */
+const pairRef = p => (p && (p.job_id || p.pair_id)) || "";
+
+/* The whole report renders one pair at a time; the selector swaps which. */
+let PAIR_IX = 0, pair, CH;
+function setPair(i) {
+  PAIR_IX = i;
+  pair = DATA.pairs[i];
+  // A chain is a FASTA record: an ID, whatever free text followed it, the sequence.
+  // `offset` is present only when the ID stated a /start-end range; without it the
+  // report numbers from 1 and says so rather than implying a position it cannot know.
+  const mk = (c, role, slug, key, hue, ramp) => ({
+    ...c, role, slug, key, hue, ramp,
+    stated: Number.isFinite(c.offset),
+    offset: Number.isFinite(c.offset) ? c.offset : 1
+  });
+  // Named for the part each sequence plays, not for a letter. A submitter can
+  // call their query "B" and their target "A", and "Chain A" next to a record
+  // named B is a trap. `slug` is the same name where a short machine-readable
+  // form is needed, in a data column or a filename.
+  CH = [
+    mk(pair.a, "Query Protein", "query", "a", "var(--a)", "ra"),
+    mk(pair.b, "Target Protein", "target", "b", "var(--b)", "rb")
+  ];
+}
+setPair(0);
+
+let THR = DATA.run.default_threshold;
+let MINLEN = 2;
+// what the user asked for, kept so a clamp caused by a high threshold is undone
+// when the threshold comes back down
+let MINLEN_WANT = 2;
+
+const $ = s => document.querySelector(s);
+const el = (t, cls, txt) => { const n = document.createElement(t);
+  if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+const fx = (v, d=2) => v.toFixed(d);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- derived values ---------- */
+function patches(ch, thr, minlen) {
+  const out = []; let run = null;
+  ch.probs.forEach((p, i) => {
+    if (p >= thr) { if (!run) run = {i0: i, i1: i}; else run.i1 = i; }
+    else if (run) { out.push(run); run = null; }
+  });
+  if (run) out.push(run);
+  return out.filter(r => r.i1 - r.i0 + 1 >= minlen).map(r => {
+    const seg = ch.probs.slice(r.i0, r.i1 + 1);
+    return {
+      i0: r.i0, i1: r.i1,
+      start: r.i0 + ch.offset, end: r.i1 + ch.offset,
+      len: seg.length,
+      seq: ch.seq.slice(r.i0, r.i1 + 1),
+      peak: Math.max(...seg),
+      mean: seg.reduce((a, b) => a + b, 0) / seg.length
+    };
+  });
+}
+const calledIdx = (ch, thr) => ch.probs.reduce((a, p, i) => (p >= thr && a.push(i), a), []);
+
+/* ---------- masthead ---------- */
+$("#jobname").textContent = DATA.run.job_name;
+function drawMeta() {
+  const box = $("#meta"); box.textContent = "";
+  [
+    ["Submitted", DATA.run.submitted.replace("T", " ").replace("Z", " UTC")],
+    ["Mode", DATA.run.seq_type === "2" ? "bipartite (A vs B)" : "tripartite"],
+    ["Pairs submitted", String(DATA.run.pairs_submitted)],
+    ["Pairs scored", String(DATA.run.pairs_scored)],
+    // No token budget here. It is a property of the encoder, not of the result,
+    // and a reader who has a result does not need to know how close it came to a
+    // limit it did not hit. A pair that DID hit it never reaches this block --
+    // it is in Pairs Not Scored, where the token count is the explanation and so
+    // belongs. The limit is still stated in Model Information.
+    ["Default threshold", fx(DATA.run.default_threshold)]
+  ].forEach(([k, v]) => {
+    const d = el("div"); d.append(el("dt", null, k), el("dd", null, v)); box.append(d);
+  });
+}
+
+/* ---------- pair selector ---------- */
+function drawPairPicker() {
+  const host = $("#pairpick");
+  host.hidden = DATA.pairs.length < 2;
+  if (host.hidden) return;
+  // Built once, then only the pressed state is updated: rebuilding would destroy
+  // the button the user just clicked and throw away keyboard focus with it.
+  // Counted by buttons, not by children: the label is a child too.
+  if (host.querySelectorAll(".pairbtn").length !== DATA.pairs.length) {
+    host.textContent = "";
+    const lab = el("div", "picklabel");
+    lab.append(el("span", null, "Pair Selector"),
+               el("span", "pickcount", DATA.pairs.length + " pairs scored"));
+    host.append(lab);
+    DATA.pairs.forEach((p, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "pairbtn";
+      b.append(el("span", "pbid", pairRef(p)));
+      b.append(el("span", "pblab", p.label || (p.a.id + " × " + p.b.id)));
+      b.append(el("span", "pbmeta", p.a.seq.length + " + " + p.b.seq.length + " aa"));
+      b.addEventListener("click", () => { if (i !== PAIR_IX) selectPair(i); });
+      host.append(b);
+    });
+  }
+  [...host.querySelectorAll(".pairbtn")].forEach((b, i) =>
+    b.setAttribute("aria-pressed", String(i === PAIR_IX)));
+}
+
+/* ---------- chain cards ---------- */
+function drawChains() {
+  const multi = DATA.pairs.length > 1;
+  $("#chainhead").hidden = !multi;   // nothing to distinguish it from when there is one
+  if (multi) $("#chainheadid").textContent =
+    pairRef(pair) + (pair.label ? ": " + pair.label : "");
+  const box = $("#chains"); box.textContent = "";
+  CH.forEach(ch => {
+    const c = el("div", "chain"); c.style.setProperty("--ck", ch.hue);
+    const r = el("div", "role"); r.append(el("span", "dot"), el("span", null, ch.role));
+    c.append(r);
+    c.append(el("div", "pid", ch.id));
+    c.append(ch.description
+      ? el("div", "pname", ch.description)
+      : el("div", "pname nodesc", "No description in the FASTA header"));
+    // Where the numbering came from is a detail of the FASTA header, not
+    // something a reader of the result needs explained; the positions are what
+    // matters and they are stated either way.
+    c.append(el("div", "plen", ch.seq.length + " aa submitted · positions "
+      + ch.offset + "–" + (ch.offset + ch.seq.length - 1)));
+    box.append(c);
+  });
+  const note = $("#pairnote");
+  note.textContent = pair.note || "";
+  note.hidden = !pair.note;
+
+  const acc = $("#synthacc");
+  if (acc) acc.textContent = DATA.provenance || "";
+  // The placeholder banner is the bundle's call, not the page's. A job-built
+  // bundle sets synthetic:false and the banner never appears.
+  const sn = $("#synthnotice");
+  if (sn) sn.hidden = !DATA.synthetic;
+}
+
+/* ---------- run-level notes ----------
+   Caveats the builder raised about the job as a whole: pair ids it could not
+   match back to an input record, input files that repeat a sequence. These are
+   properties of the run, not of the selected pair, so they are drawn once. */
+(function runNotes() {
+  const box = $("#runnotes");
+  if (!box) return;
+  (DATA.notes || []).forEach(text => {
+    const n = el("div", "notice");
+    n.setAttribute("role", "note");
+    n.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 1.6 15 14H1L8 1.6Z" fill="none" stroke="var(--warn)" stroke-width="1.6"/>
+      <path d="M8 6v4M8 11.6v.9" stroke="var(--warn)" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+    n.append(el("p", null, text));
+    box.append(n);
+  });
+})();
+
+/* One naming pattern for every per-chain figure: which chain, which record, and
+   what the figure actually shows. "Chain A — A" said the first two and left the
+   third to be guessed, which is no use once the figure is out of the report.
+   The record id is always shown: it is the only thing tying a figure back to a
+   submitted sequence. */
+function chainTitle(ch, what) {
+  return ch.role + " (" + ch.id + ") — " + what;
+}
+
+/* The settings a figure was drawn under, in one wording and one place: a line
+   directly under the panel title, on every figure whose content depends on them.
+   A figure is read, saved and sent on, and "interface patches" means nothing
+   without the two numbers that decided which runs of residues count.
+   A panel declares what applies to it with data-params, and this fills them all
+   at once, so the page cannot end up stating the threshold two ways. */
+const paramText = which =>
+  [which.includes("thr") ? "Interaction Probability ≥ " + fx(THR) : "",
+   which.includes("minlen") ? "Patch Length ≥ " + MINLEN + " aa" : ""]
+    .filter(Boolean).join(", ");
+
+/* The settings belong in the title, where the interface map already states
+   them, rather than on a line of their own underneath: a title is what travels
+   with a figure into a slide or a caption, and a figure that says "Interface
+   Patches" without the two numbers that decided which runs of residues count is
+   not saying anything checkable.
+   A panel declares which settings apply with data-params and keeps its own text
+   in data-title; this writes the full title, so the page cannot end up stating
+   the threshold two ways. */
+function refreshParamLines() {
+  document.querySelectorAll("[data-params]").forEach(panel => {
+    const host = panel.querySelector(".ptitle .ptext");
+    if (!host) return;
+    const base = panel.getAttribute("data-title") || host.textContent;
+    const p = paramText(panel.getAttribute("data-params"));
+    host.textContent = p ? base + " (" + p + ")" : base;
+  });
+}
+
+/* ---------- tiles ---------- */
+function drawTiles() {
+  const box = $("#tiles"); box.textContent = "";
+  CH.forEach(ch => {
+    const idx = calledIdx(ch, THR), pt = patches(ch, THR, MINLEN);
+    const inPatch = pt.reduce((a, p) => a + p.len, 0);
+    const peak = Math.max(...ch.probs);
+    const peakAt = ch.probs.indexOf(peak);
+    const stats = [
+      ["Interfacial residues", String(idx.length),
+       fx(100 * idx.length / ch.seq.length, 1) + "% of sequence"],
+      ["Patch Length ≥ " + MINLEN + " aa", String(pt.length),
+       inPatch + " aa in patches"],
+      ["Top residue", ch.seq[peakAt] + (peakAt + ch.offset), "p = " + fx(peak, 3)]
+    ];
+    // Which input sequence these three numbers describe. Without it the two rows
+    // are six numbers distinguished only by the colour of a 7px dot.
+    const head = el("div", "tilehead");
+    const hdot = el("span", "dot"); hdot.style.background = ch.hue;
+    head.append(hdot, el("span", "throle", ch.role),
+                el("span", "thid", ch.id),
+                el("span", "thlen", ch.seq.length + " aa"));
+    box.append(head);
+    stats.forEach(([l, v, u]) => {
+      const t = el("div", "tile");
+      const lab = el("div", "tl");
+      const dot = el("span", "dot"); dot.style.background = ch.hue;
+      lab.append(dot, el("span", null, l));
+      t.append(lab, el("div", "tv", v), el("div", "tu", u));
+      box.append(t);
+    });
+  });
+}
+
+/* ---------- shared chart helpers ---------- */
+const NS = "http://www.w3.org/2000/svg";
+const svgEl = (t, attrs) => { const n = document.createElementNS(NS, t);
+  for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+function label(x, y, txt, opt = {}) {
+  const t = svgEl("text", {x, y, fill: opt.fill || "var(--muted)",
+    "font-size": opt.size || 10.5, "text-anchor": opt.anchor || "start",
+    "font-family": opt.mono === false ? "var(--cond)" : "var(--mono)",
+    "font-weight": opt.weight || 400, "dominant-baseline": opt.base || "auto"});
+  t.textContent = txt; return t;
+}
+/* A key drawn inside the figure instead of beside it in HTML.
+   A legend that lives in a sibling <div> is not part of the SVG, so a figure
+   saved as a PNG or an SVG arrives without its key and the colours mean nothing
+   to whoever opens it. Drawn here it travels with the figure.
+   Swatches run left to right and wrap when the row is full. The return value is
+   the y the key actually reaches, which the caller must use: a figure sized for
+   one row loses everything that wrapped onto a second, below the viewBox and
+   invisible, and a narrow panel is exactly where a key is most likely to wrap.
+   `items` are [fill, text] or [fill, text, fillOpacity]. */
+function svgLegend(host, items, x, y, maxWidth, opts = {}) {
+  const size = opts.size || 12.5, sw = opts.swatch || 11;
+  // The row pitch follows the text, or a two-row key overlaps itself.
+  const gap = 7, pad = 18, lh = Math.round(size * 1.36);
+  // Arial has no metrics available here, so the wrap point is estimated from the
+  // character count. Being a little out only shifts where a row breaks.
+  const charW = size * 0.52;
+  let cx = x, cy = y;
+  items.forEach(([fill, text, fo]) => {
+    const w = sw + gap + text.length * charW + pad;
+    if (cx > x && cx + w - pad > x + maxWidth) { cx = x; cy += lh; }
+    const r = svgEl("rect", {x: cx, y: cy - sw + 1, width: sw, height: sw, fill});
+    if (fo != null) r.setAttribute("fill-opacity", fo);
+    if (opts.stroke) { r.setAttribute("stroke", opts.stroke);
+                       r.setAttribute("stroke-width", .8); }
+    host.append(r);
+    host.append(label(cx + sw + gap, cy, text,
+      {size, mono: false, fill: "var(--ink-2)", weight: 500}));
+    cx += w;
+  });
+  return cy + 4;   // bottom edge, allowing for descenders
+}
+
+/* Grow a figure's viewBox if its key wrapped past the height assumed for it.
+   Called after the key is drawn, which is the first moment the real height is
+   known; the alternative is measuring text, which has no reliable answer here. */
+function fitHeight(svg, W, H, bottom) {
+  const need = Math.ceil(Math.max(H, bottom + 2));
+  svg.setAttribute("viewBox", `0 0 ${W} ${need}`);
+  return need;
+}
+
+function ticks(lo, hi, want) {
+  const span = hi - lo, raw = span / want;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw) || 10 * mag;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) out.push(v);
+  return out;
+}
+function tipFns(plot, tip) {
+  return {
+    show(html, x, y) {
+      tip.innerHTML = html; tip.style.opacity = "1";
+      const w = plot.clientWidth, tw = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(w - tw, x - tw / 2)) + "px";
+      tip.style.top = Math.max(0, y - tip.offsetHeight - 10) + "px";
+    },
+    hide() { tip.style.opacity = "0"; }
+  };
+}
+
+/* ---------- interface map (hero) ---------- */
+function drawMap() {
+  const MAXLEN = Math.max(...CH.map(c => c.seq.length));
+  const plot = $("#map"), tip = $("#map-tip"), t = tipFns(plot, tip);
+
+  const W = Math.max(300, plot.clientWidth), padL = 8, padR = 20;
+  const trackH = 26, gap = 46, top = 21;
+  const legendH = 20;   // the key, drawn inside the figure so it is saved with it
+  const H = top + CH.length * (trackH + gap) + legendH;
+  plot.querySelectorAll("svg").forEach(n => n.remove());
+  const svg = svgEl("svg", {viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": "Predicted interface patches on both sequences, "
+      + "drawn to a common residue scale"});
+  const innerW = W - padL - padR;
+  const px = n => innerW * n / MAXLEN;
+
+  CH.forEach((ch, ci) => {
+    const y = top + ci * (trackH + gap);
+    const w = px(ch.seq.length);
+    svg.append(label(padL, y - 5, ch.role + " · " + ch.id
+      + " · " + ch.seq.length + " aa", {fill: ch.hue, size: 12.5, weight: 600}));
+    svg.append(svgEl("rect", {x: padL, y, width: w, height: trackH,
+      fill: "var(--bar-dim)", opacity: .55}));
+    svg.append(svgEl("rect", {x: padL, y, width: w, height: trackH,
+      fill: "none", stroke: "var(--rule)", "stroke-width": 1}));
+
+    const pt = patches(ch, THR, MINLEN);
+    pt.forEach(p => {
+      const x = padL + px(p.i0), bw = Math.max(1.5, px(p.len));
+      // One opacity for every patch. This used to fade with the patch's peak
+      // probability, which meant a patch scraping the threshold was drawn at a
+      // third of full strength -- on a dark background that reads as a shadow
+      // rather than as a fainter patch, and nothing on the page said what the
+      // paleness meant. Confidence is shown in the tiles, the tracks and the
+      // ribbon; this figure answers where the patches are, and every patch here
+      // is a patch. The peak is still in the tooltip.
+      const r = svgEl("rect", {x, y, width: bw, height: trackH, fill: ch.hue});
+      r.style.cursor = "crosshair";
+      r.addEventListener("mouseenter", e => {
+        const b = plot.getBoundingClientRect();
+        t.show(`<b>${ch.role} ${p.start}–${p.end}</b><br>`
+          + `<span class="k">len</span> ${p.len} aa &nbsp; `
+          + `<span class="k">peak</span> ${fx(p.peak, 3)}<br>`
+          + `<span class="k">seq</span> ${p.seq}`,
+          e.clientX - b.left, y + 4);
+      });
+      r.addEventListener("mouseleave", t.hide);
+      svg.append(r);
+    });
+
+    // residue-number axis under the track
+    const ax = y + trackH;
+    svg.append(svgEl("line", {x1: padL, y1: ax, x2: padL + w, y2: ax,
+      stroke: "var(--baseline, var(--rule))", "stroke-width": 1}));
+    ticks(ch.offset, ch.offset + ch.seq.length - 1, 6).forEach(v => {
+      const x = padL + px(v - ch.offset);
+      if (x > padL + w) return;
+      svg.append(svgEl("line", {x1: x, y1: ax, x2: x, y2: ax + 4,
+        stroke: "var(--rule)", "stroke-width": 1}));
+      svg.append(label(x, ax + 15, String(v), {anchor: "middle", size: 11.5}));
+    });
+  });
+  // The key goes in the figure, not in a <div> beside it, so that it is still
+  // there when the figure is saved.
+  fitHeight(svg, W, H, svgLegend(svg, [
+    ...CH.map(ch => [ch.hue, ch.role + " predicted interacting"]),
+    ["var(--bar-dim)", "predicted not interacting", .55]
+  ], padL, H - 6, W - padL - padR));
+
+  plot.append(svg);
+}
+
+/* ---------- per-residue tracks ---------- */
+function trackPanels() {
+  const box = $("#tracks"); box.textContent = "";
+  CH.forEach(ch => {
+    const p = el("div", "panel"); p.style.setProperty("--ck", ch.hue);
+    p.setAttribute("data-params", "thr");
+    p.setAttribute("data-title", chainTitle(ch, "Interaction Probability per Residue"));
+    const h = el("div", "ptitle");
+    const d = el("span", "dot"); d.style.background = ch.hue;
+    h.append(d, el("span", "ptext"));
+    p.append(h, el("p", "pcap", ch.description || ch.id));
+    const plot = el("div", "plot"); plot.id = "trk-" + ch.key;
+    const tip = el("div", "tip"); tip.id = "trktip-" + ch.key;
+    plot.append(tip); p.append(plot); box.append(p);
+  });
+}
+function drawTrack(ch) {
+  const plot = $("#trk-" + ch.key), tip = $("#trktip-" + ch.key), t = tipFns(plot, tip);
+  const W = Math.max(300, plot.clientWidth), H = 226;
+  // padB carries the tick labels, the axis title and the key below them. It grew
+  // by the height of the key; padT and the derived plot height are unchanged, so
+  // the bars sit exactly where they did.
+  // padR holds the threshold label, outside the plot: the dashed line sits at
+  // whatever height the threshold is, and anywhere inside the plot the label
+  // lands on top of bars.
+  const padL = 52, padR = 68, padT = 10, padB = 80;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  plot.querySelectorAll("svg").forEach(n => n.remove());
+  const svg = svgEl("svg", {viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": ch.role + " per-residue interface probability along the sequence"});
+  const n = ch.probs.length, bw = pw / n;
+  const yOf = v => padT + ph * (1 - v);
+
+  [0, .25, .5, .75, 1].forEach(v => {
+    svg.append(svgEl("line", {x1: padL, y1: yOf(v), x2: padL + pw, y2: yOf(v),
+      stroke: v === 0 ? "var(--rule)" : "var(--rule-2)", "stroke-width": 1}));
+    svg.append(label(padL - 7, yOf(v) + 3, fx(v), {anchor: "end", size: 11.5}));
+  });
+
+  ch.probs.forEach((v, i) => {
+    const hgt = Math.max(v > 0 ? .6 : 0, ph * v);
+    svg.append(svgEl("rect", {x: padL + i * bw, y: padT + ph - hgt,
+      width: Math.max(.7, bw - (bw > 2.4 ? 1 : 0)), height: hgt,
+      fill: v >= THR ? ch.hue : "var(--bar-dim)"}));
+  });
+
+  const ty = yOf(THR);
+  svg.append(svgEl("line", {x1: padL, y1: ty, x2: padL + pw, y2: ty,
+    stroke: "var(--ink-2)", "stroke-width": 1.4, "stroke-dasharray": "5 3"}));
+  // Level with the line it names, in the margin beside it. It used to sit under
+  // the axis carrying the number; the number is in the title now, and a bare
+  // word floating below the plot named nothing.
+  svg.append(label(padL + pw + 6, ty + 3.5, "threshold",
+    {anchor: "start", size: 11.5, fill: "var(--ink-2)", weight: 600, mono: false}));
+
+  ticks(ch.offset, ch.offset + n - 1, 7).forEach(v => {
+    const x = padL + (v - ch.offset + .5) * bw;
+    if (x < padL || x > padL + pw) return;
+    svg.append(svgEl("line", {x1: x, y1: padT + ph, x2: x, y2: padT + ph + 4,
+      stroke: "var(--rule)", "stroke-width": 1}));
+    svg.append(label(x, padT + ph + 16, String(v), {anchor: "middle", size: 11.5}));
+  });
+
+  // axis titles
+  // The tick values already say where the numbering starts; a parenthetical
+  // about the FASTA header is a detail of the input, not of the figure.
+  svg.append(label(padL + pw / 2, padT + ph + 52, "Residue position",
+    {anchor: "middle", size: 12.5, mono: false, fill: "var(--ink-2)", weight: 500}));
+  const yt = label(0, 0, "Interaction probability",
+    {anchor: "middle", size: 12.5, mono: false, fill: "var(--ink-2)", weight: 500});
+  yt.setAttribute("transform",
+    `translate(13 ${padT + ph / 2}) rotate(-90)`);
+  svg.append(yt);
+
+  // The key. Both colours follow the threshold control, so it is drawn here with
+  // the bars rather than once at build time.
+  fitHeight(svg, W, H, svgLegend(svg, [
+    [ch.hue, "predicted interacting (p ≥ " + fx(THR) + ")"],
+    ["var(--bar-dim)", "predicted not interacting (p < " + fx(THR) + ")"]
+  ], padL, padT + ph + 70, pw));
+
+  const cross = svgEl("line", {x1: 0, y1: padT, x2: 0, y2: padT + ph,
+    stroke: "var(--ink-2)", "stroke-width": 1, opacity: 0});
+  svg.append(cross);
+  const hit = svgEl("rect", {x: padL, y: padT, width: pw, height: ph, fill: "transparent"});
+  hit.style.cursor = "crosshair";
+  hit.addEventListener("mousemove", e => {
+    const b = svg.getBoundingClientRect();
+    const sx = (e.clientX - b.left) * (W / b.width);
+    const i = Math.max(0, Math.min(n - 1, Math.floor((sx - padL) / bw)));
+    const v = ch.probs[i], aa = ch.seq[i];
+    cross.setAttribute("x1", padL + (i + .5) * bw);
+    cross.setAttribute("x2", padL + (i + .5) * bw);
+    cross.setAttribute("opacity", ".45");
+    // "called" / "not called" is how a model's output is described in the
+    // literature and means nothing to a reader who has not met it. The two states
+    // are named for what they assert about the residue.
+    t.show(`<b>${aa}${i + ch.offset}</b> <span class="k">${AA_NAME[aa] || ""}</span><br>`
+      + `<span class="k">p</span> ${fx(v, 3)} &nbsp; `
+      + (v >= THR ? "Interacting" : `<span class="k">Not interacting</span>`),
+      (e.clientX - b.left), yOf(Math.max(v, .12)) * (b.height / H));
+  });
+  hit.addEventListener("mouseleave", () => { cross.setAttribute("opacity", 0); t.hide(); });
+  svg.append(hit);
+  plot.append(svg);
+}
+
+/* ---------- sequence ribbon ---------- */
+/* Fixed absolute scale: a given shade always means the same probability, whatever
+   the threshold is set to. The threshold moves the underline only. */
+const BINS = [.10, .25, .40, .60, .80];
+const stepOf = v => { let s = 1; BINS.forEach(b => { if (v >= b) s++; }); return s; };
+/* Drawn as an SVG rather than as a grid of styled <div>s. The ribbon is a figure
+   -- it is the one view that shows the actual residues against their scores --
+   and as HTML it could not be saved at all, while every chart beside it could.
+   The cell geometry below is the geometry the CSS used, so it looks the same. */
+const RB = {cell: 12, cellH: 17, gapX: 1, rowGap: 3, gutter: 48, padR: 4};
+
+function ribbonPanels() {
+  const box = $("#ribbons"); box.textContent = "";
+  CH.forEach(ch => {
+    const p = el("div", "panel"); p.style.setProperty("--ck", ch.hue);
+    p.setAttribute("data-params", "thr");
+    p.setAttribute("data-title",
+      chainTitle(ch, "Sequence Shaded by Interaction Probability"));
+    const h = el("div", "ptitle");
+    const d = el("span", "dot"); d.style.background = ch.hue;
+    h.append(d, el("span", "ptext"));
+    p.append(h, el("p", "pcap", "Positions " + ch.offset + "\u2013"
+      + (ch.offset + ch.seq.length - 1) + "."));
+    const plot = el("div", "plot"); plot.id = "rib-" + ch.key;
+    const tip = el("div", "tip"); tip.id = "ribtip-" + ch.key;
+    plot.append(tip); p.append(plot); box.append(p);
+  });
+}
+
+/* The probability scale, drawn in the figure. Six steps, their boundaries
+   labelled at the real edges, inside the same white-then-black double ring the
+   HTML version used so the pale end stays visible on either theme. */
+function svgRampScale(host, x, y, prefix, bounds) {
+  // Wider swatches than the 26 the HTML version used: the boundary values sit
+  // at the swatch edges, and at the larger size they would otherwise touch.
+  const sw = 32, sh = 13;
+  for (let i = 1; i <= 6; i++) {
+    host.append(svgEl("rect", {x: x + (i - 1) * sw, y, width: sw, height: sh,
+      fill: `var(--${prefix}${i})`}));
+  }
+  [[-2, "#000000"], [-1, "#ffffff"]].forEach(([o, c]) => {
+    host.append(svgEl("rect", {x: x + o, y: y + o, width: 6 * sw - 2 * o,
+      height: sh - 2 * o, fill: "none", stroke: c, "stroke-width": 1}));
+  });
+  const trim = v => String(+v.toFixed(2));
+  [0, ...bounds, 1].forEach((v, i) => {
+    host.append(label(x + i * sw, y + sh + 13, trim(v),
+      {anchor: "middle", size: 11}));
+  });
+  return 6 * sw;
+}
+
+function ribbonLegend(host, x, y, ch, width) {
+  const scaleX = x + 150;   // clear of "shading = probability" at its new size
+  host.append(label(x, y + 10, "shading = probability",
+    {size: 12.5, mono: false, weight: 500}));
+  svgRampScale(host, scaleX, y, ch.ramp, BINS);
+
+  // Second line: the only part that follows the threshold control.
+  const y2 = y + 46;
+  host.append(svgEl("rect", {x, y: y2, width: 15, height: RB.cellH,
+    fill: "var(--surface-3)"}));
+  host.append(svgEl("rect", {x, y: y2 + RB.cellH - 2, width: 15, height: 2,
+    fill: "var(--ulink)"}));
+  const a = label(x + 7.5, y2 + 12, "A", {anchor: "middle", size: 12,
+    weight: 600, fill: "var(--ink)"});
+  host.append(a);
+  host.append(label(x + 22, y2 + 12,
+    "underlined = predicted interacting (p ≥ " + fx(THR) + ")",
+    {size: 12.5, mono: false, weight: 500}));
+  return y2 + RB.cellH - y;
+}
+
+function drawRibbon(ch) {
+  const plot = $("#rib-" + ch.key); if (!plot) return;
+  const tip = $("#ribtip-" + ch.key), t = tipFns(plot, tip);
+  const stride = RB.cell + RB.gapX, rowH = RB.cellH + RB.rowGap;
+
+  // Columns still follow the width, in tens, so the ribbon stays readable on a
+  // narrow screen. Capped at 60 -- the width the masked FASTA download wraps at
+  // -- so a wide monitor does not produce a row unlike the one in the file.
+  const avail = Math.max(220, plot.clientWidth) - RB.gutter - RB.padR;
+  let cols = Math.floor(avail / stride);
+  cols = Math.min(60, Math.max(10, Math.floor(cols / 10) * 10));
+
+  const n = ch.seq.length, rows = Math.ceil(n / cols);
+  const gridW = cols * stride - RB.gapX;
+  const W = RB.gutter + gridW + RB.padR;
+  const gridH = rows * rowH - RB.rowGap;
+  const legendY = gridH + 24;
+  const H = legendY + 68;
+
+  plot.querySelectorAll("svg").forEach(nd => nd.remove());
+  const svg = svgEl("svg", {viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": ch.role + " sequence shaded by interface probability"});
+
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / cols), c = i % cols;
+    const x = RB.gutter + c * stride, y = r * rowH;
+    const v = ch.probs[i], s = stepOf(v);
+    svg.append(svgEl("rect", {x, y, width: RB.cell, height: RB.cellH,
+      fill: `var(--${ch.ramp}${s})`}));
+    svg.append(label(x + RB.cell / 2, y + 12, ch.seq[i],
+      {anchor: "middle", size: 12, weight: v >= THR ? 600 : 500,
+       fill: s >= 4 ? "var(--rk-hi)" : "var(--rk-lo)"}));
+    if (v >= THR) {
+      svg.append(svgEl("rect", {x, y: y + RB.cellH - 2, width: RB.cell,
+        height: 2, fill: "var(--ulink)"}));
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    svg.append(label(RB.gutter - 8, r * rowH + 12, String(r * cols + ch.offset),
+      {anchor: "end", size: 12}));
+  }
+
+  ribbonLegend(svg, 0, legendY, ch, W);
+
+  // One hit area for the whole grid rather than a listener per residue: a long
+  // chain is a thousand cells and a thousand listeners is a cost for nothing.
+  const hit = svgEl("rect", {x: RB.gutter, y: 0, width: gridW, height: gridH,
+    fill: "transparent"});
+  hit.style.cursor = "default";
+  hit.addEventListener("mousemove", e => {
+    const b = svg.getBoundingClientRect(), k = W / b.width;
+    const c = Math.floor(((e.clientX - b.left) * k - RB.gutter) / stride);
+    const r = Math.floor((e.clientY - b.top) * k / rowH);
+    const i = r * cols + c;
+    if (c < 0 || c >= cols || i < 0 || i >= n) { t.hide(); return; }
+    const v = ch.probs[i], aa = ch.seq[i];
+    t.show(`<b>${aa}${i + ch.offset}</b> <span class="k">${AA_NAME[aa] || ""}</span><br>`
+      + `<span class="k">p</span> ${fx(v, 3)} &nbsp; `
+      + (v >= THR ? "Interacting" : `<span class="k">Not interacting</span>`),
+      (RB.gutter + c * stride + RB.cell / 2) / k, (r * rowH) / k);
+  });
+  hit.addEventListener("mouseleave", () => t.hide());
+  svg.append(hit);
+  plot.append(svg);
+}
+
+/* Panels whose figure is not a live SVG on the page but is built on demand when
+   it is saved. The patch table is the only one: it is more useful as a real
+   table in the browser -- scrollable, selectable, copyable -- and more useful as
+   a picture once it leaves. */
+const FIGURE_BUILDERS = new WeakMap();
+
+/* The patch table drawn as a figure. Columns are fixed and the sequence wraps
+   rather than being cut: a truncated sequence in a saved figure is a figure that
+   quietly says something false. */
+function patchTableSvg(ch, rows) {
+  const colW = [96, 46, 62, 62];              // positions, len, peak, mean
+  const seqX = colW.reduce((a, b) => a + b, 0) + 10;
+  const SEQ_CH = 7.95;                        // Menlo/Consolas advance at 13px
+  const seqCols = 60;
+  const W = Math.round(seqX + seqCols * SEQ_CH + 8);
+  const headH = 25, lineH = 18, rowPad = 8;
+
+  const wrapped = rows.map(r => {
+    const lines = [];
+    for (let i = 0; i < r.seq.length; i += seqCols) {
+      lines.push(r.seq.slice(i, i + seqCols));
+    }
+    return {r, lines: lines.length ? lines : [""]};
+  });
+  const bodyH = wrapped.reduce((a, w) => a + w.lines.length * lineH + rowPad, 0);
+  const H = headH + (wrapped.length ? bodyH : lineH + rowPad) + 6;
+
+  const svg = svgEl("svg", {viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": chainTitle(ch, "Interface Patches") + " as a table"});
+
+  const heads = ["Positions", "Len", "Peak", "Mean", "Sequence"];
+  let x = 0;
+  heads.forEach((htxt, i) => {
+    const right = i >= 1 && i <= 3;
+    svg.append(label(right ? x + colW[i] - 10 : x, 13, htxt,
+      {size: 11, mono: false, weight: 600, fill: "var(--muted)",
+       anchor: right ? "end" : "start"}));
+    x += i < 4 ? colW[i] : 0;
+  });
+  svg.append(svgEl("line", {x1: 0, y1: headH - 6, x2: W, y2: headH - 6,
+    stroke: "var(--rule)", "stroke-width": 1}));
+
+  if (!wrapped.length) {
+    svg.append(label(0, headH + 11,
+      "No patch reaches " + MINLEN + " aa at p ≥ " + fx(THR) + ".",
+      {size: 12.5, mono: false, fill: "var(--muted)"}));
+    return svg;
+  }
+
+  let y = headH + 11;
+  wrapped.forEach(({r, lines}, ri) => {
+    if (ri) {
+      svg.append(svgEl("line", {x1: 0, y1: y - 13, x2: W, y2: y - 13,
+        stroke: "var(--rule-2)", "stroke-width": 1}));
+    }
+    svg.append(label(0, y, r.start + "–" + r.end,
+      {size: 12.5, fill: "var(--ink)"}));
+    svg.append(label(colW[0] + colW[1] - 10, y, String(r.len),
+      {size: 12.5, anchor: "end", fill: "var(--ink)"}));
+    svg.append(label(colW[0] + colW[1] + colW[2] - 10, y, fx(r.peak, 3),
+      {size: 12.5, anchor: "end", fill: "var(--ink)"}));
+    svg.append(label(seqX - 10, y, fx(r.mean, 3),
+      {size: 12.5, anchor: "end", fill: "var(--ink)"}));
+    lines.forEach((ln, li) => {
+      svg.append(label(seqX, y + li * lineH, ln,
+        {size: 13, fill: "var(--ink-2)"}));
+    });
+    y += lines.length * lineH + rowPad;
+  });
+  return svg;
+}
+
+/* ---------- patch tables ---------- */
+function drawPatches() {
+  const box = $("#patches"); box.textContent = "";
+  CH.forEach(ch => {
+    const pt = patches(ch, THR, MINLEN).sort((x, y) => y.peak - x.peak);
+    const p = el("div", "panel"); p.style.setProperty("--ck", ch.hue);
+    p.setAttribute("data-params", "thr minlen");
+    p.setAttribute("data-title", chainTitle(ch, "Interface Patches"));
+    const h = el("div", "ptitle");
+    const d = el("span", "dot"); d.style.background = ch.hue;
+    h.append(d, el("span", "ptext"));
+    const cp = el("button", "copy", "Download TSV");
+    cp.style.marginLeft = "auto";
+    cp.addEventListener("click", () => {
+      const tsv = ["start\tend\tlength\tpeak\tmean\tsequence",
+        ...pt.map(r => [r.start, r.end, r.len, fx(r.peak, 3), fx(r.mean, 3), r.seq].join("\t"))
+      ].join("\n") + "\n";
+      download(stem(true) + "_patches_" + ch.slug + ".tsv", tsv,
+               "text/tab-separated-values");
+    });
+    h.append(cp);
+    p.append(h, el("p", "pcap",
+      pt.length + " patch" + (pt.length === 1 ? "" : "es")
+      + ", ordered by peak probability."));
+
+    const sc = el("div", "tscroll"), tb = el("table");
+    const thead = el("thead"), tr = el("tr");
+    [["Positions", ""], ["Len", "num"], ["Peak", "num"], ["Mean", "num"], ["Sequence", ""]]
+      .forEach(([t, c]) => tr.append(el("th", c, t)));
+    thead.append(tr); tb.append(thead);
+    const tbody = el("tbody");
+    if (!pt.length) {
+      const r = el("tr"), td = el("td", "emptyrow",
+        "No patch reaches " + MINLEN + " aa at this threshold. Lower the threshold to see weaker signal.");
+      td.colSpan = 5; r.append(td); tbody.append(r);
+    } else pt.forEach(r => {
+      const row = el("tr");
+      row.append(el("td", "k", r.start + "–" + r.end));
+      row.append(el("td", "num", String(r.len)));
+      const pk = el("td", "num");
+      const bar = el("span", "ptbar"); bar.style.width = (4 + 30 * r.peak) + "px";
+      pk.append(bar, document.createTextNode(fx(r.peak, 3)));
+      row.append(pk);
+      row.append(el("td", "num", fx(r.mean, 3)));
+      row.append(el("td", "seq", r.seq));
+      tbody.append(row);
+    });
+    tb.append(tbody); sc.append(tb); p.append(sc); box.append(p);
+
+    // The table is the figure here. It stays an HTML table on the page, where it
+    // can be scrolled and the sequences selected and copied, and is drawn as an
+    // SVG only when someone saves it -- see FIGURE_BUILDERS.
+    FIGURE_BUILDERS.set(p, () => patchTableSvg(ch, pt));
+  });
+}
+/* ---------- zip ----------
+   A minimal store-only (uncompressed) ZIP writer. No dependency, so Download All
+   works offline; the payload is mostly PNGs, which are already compressed. */
+const CRC_T = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(buf) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = CRC_T[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function makeZip(entries) {
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  entries.forEach(e => {
+    const nm = enc.encode(e.name);
+    const crc = crc32(e.data);
+    const lh = new Uint8Array(30 + nm.length);
+    const dv = new DataView(lh.buffer);
+    dv.setUint32(0, 0x04034b50, true);
+    dv.setUint16(4, 20, true);
+    dv.setUint32(14, crc, true);
+    dv.setUint32(18, e.data.length, true);
+    dv.setUint32(22, e.data.length, true);
+    dv.setUint16(26, nm.length, true);
+    lh.set(nm, 30);
+    parts.push(lh, e.data);
+
+    const cd = new Uint8Array(46 + nm.length);
+    const cv = new DataView(cd.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, e.data.length, true);
+    cv.setUint32(24, e.data.length, true);
+    cv.setUint16(28, nm.length, true);
+    cv.setUint32(42, offset, true);
+    cd.set(nm, 46);
+    central.push(cd);
+    offset += lh.length + e.data.length;
+  });
+  const cSize = central.reduce((a, c) => a + c.length, 0);
+  const eo = new Uint8Array(22);
+  const ev = new DataView(eo.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, cSize, true);
+  ev.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, eo], {type: "application/zip"});
+}
+
+/* ---------- downloads ---------- */
+function download(filename, text, mime) {
+  const blob = new Blob([text], {type: (mime || "text/plain") + ";charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.style.display = "none";
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 0);
+}
+/* Submission time as YYMMDDHHmm, in UTC. UTC rather than local so the same run
+   yields the same filename for everyone who downloads it, and so the stamp agrees
+   with the submitted time printed in the run metadata. Empty if unparseable,
+   which is better than putting NaN in a filename. */
+const TS = (() => {
+  const d = new Date(DATA.run.submitted);
+  if (!DATA.run.submitted || isNaN(d.getTime())) return "";
+  const p = n => String(n).padStart(2, "0");
+  return String(d.getUTCFullYear()).slice(2) + p(d.getUTCMonth() + 1)
+    + p(d.getUTCDate()) + p(d.getUTCHours()) + p(d.getUTCMinutes()) + "_";
+})();
+
+// Minimum patch length only belongs in a filename when the file actually depends
+// on it, which is just the patch outputs and the interface map.
+const stem = (withMin = false) => TS + DATA.run.job_name
+  + (DATA.pairs.length > 1 ? "_" + pair.pair_id : "")
+  + "_t" + fx(THR) + (withMin && MINLEN > 1 ? "_min" + MINLEN : "");
+
+function residueTsv() {
+  const rows = ["protein\tsequence_id\tposition\tresidue\tprobability\tinteracting"];
+  CH.forEach(ch => ch.probs.forEach((p, i) => rows.push([
+    ch.slug, ch.id, i + ch.offset, ch.seq[i],
+    fx(p, 3), p >= THR ? 1 : 0
+  ].join("\t"))));
+  return rows.join("\n") + "\n";
+}
+function patchTsvAll() {
+  const rows = ["protein\tsequence_id\tstart\tend\tlength\tpeak\tmean\tsequence"];
+  CH.forEach(ch => patches(ch, THR, MINLEN).forEach(r => rows.push([
+    ch.slug, ch.id, r.start, r.end, r.len,
+    fx(r.peak, 3), fx(r.mean, 3), r.seq
+  ].join("\t"))));
+  return rows.join("\n") + "\n";
+}
+// Consecutive positions collapsed to ranges, for a line a human can read.
+function toRanges(nums) {
+  const out = [];
+  let a = null, b = null;
+  nums.forEach(n => {
+    if (a === null) { a = b = n; return; }
+    if (n === b + 1) { b = n; return; }
+    out.push(a === b ? String(a) : a + "-" + b);
+    a = b = n;
+  });
+  if (a !== null) out.push(a === b ? String(a) : a + "-" + b);
+  return out;
+}
+
+function modelInfoText() {
+  const out = ["Model information", "=================", ""];
+  provRows().forEach(([k, v]) => out.push(k.padEnd(16) + v));
+  out.push("", "Report generated from the inference CSV with columns:",
+    "  Prot1,Prot2,Labels1,Labels2,Actual1,Actual2,TP,TN,FP,FN", "",
+    "Labels1/Labels2 are per-residue sigmoid probabilities rounded to 3 dp.",
+    "The Actual columns and TP/TN/FP/FN are zero-filled on a prediction run,",
+    "so every metric derived from them is meaningless and none is reported.", "");
+  if (DATA.synthetic) out.push(
+    "NOTE: this is a design prototype. Sequences are real (" + (DATA.provenance || "") + ")",
+    "but every per-residue probability is a synthetic placeholder, not model output.", "");
+  return out.join("\n");
+}
+
+function residueList() {
+  const out = [
+    "Predicted interfacial residues",
+    "job:       " + DATA.run.job_name,
+    "pair:      " + pairRef(pair) + (pair.label ? "  (" + pair.label + ")" : ""),
+    "threshold: p >= " + fx(THR),
+    "",
+    "Every residue at or above the threshold is listed. Minimum patch length does",
+    "not apply here; for the patch-filtered view use the interface patches file.",
+    ""
+  ];
+  CH.forEach(ch => {
+    const idx = calledIdx(ch, THR);
+    const pos = idx.map(i => i + ch.offset);
+    out.push("-".repeat(68));
+    out.push(ch.role + "   " + ch.id);
+    if (ch.description) out.push("  " + ch.description);
+    out.push("  " + ch.seq.length + " aa"
+      + (ch.stated ? ", positions from the range in the ID"
+                   : ", positions numbered from 1 (the ID states no range)"));
+    out.push("  " + pos.length + " interfacial residue"
+      + (pos.length === 1 ? "" : "s")
+      + (ch.seq.length ? "  (" + fx(100 * pos.length / ch.seq.length, 1) + "% of sequence)" : ""));
+    out.push("");
+    if (!pos.length) {
+      out.push("  none at this threshold", "");
+      return;
+    }
+    out.push("  ranges:");
+    toRanges(pos).join(", ").match(/.{1,62}(,|$)/g).forEach(l => out.push("    " + l.trim()));
+    out.push("");
+    out.push("  residues:");
+    idx.map(i => ch.seq[i] + (i + ch.offset)).join(", ")
+      .match(/.{1,62}(,|$)/g).forEach(l => out.push("    " + l.trim()));
+    out.push("");
+  });
+  return out.join("\n");
+}
+function fastaCalled() {
+  // Sequence with predicted interacting residues upper-case, the rest lower-case.
+  return CH.map(ch => {
+    const masked = [...ch.seq].map((c, i) =>
+      ch.probs[i] >= THR ? c.toUpperCase() : c.toLowerCase()).join("");
+    const lines = masked.match(/.{1,60}/g) || [];
+    return ">" + ch.id + (ch.description ? " " + ch.description : "")
+      + " | interface residues upper-case at t=" + fx(THR) + "\n" + lines.join("\n");
+  }).join("\n") + "\n";
+}
+
+const DOWNLOADS = [
+  {t: "Per-Residue Scores",
+   d: "Every residue of both sequences with its probability and whether it is predicted interacting.",
+   ext: "_residues.tsv", mime: "text/tab-separated-values", make: residueTsv},
+  {t: "Interface Patches", d: "Both sequences, one row per contiguous patch.",
+   ext: "_patches.tsv", mime: "text/tab-separated-values", make: patchTsvAll, min: true},
+  {t: "Interfacial Residue List", d: "Plain text: each sequence's residues above the threshold, as ranges and in full.",
+   ext: "_interfacial.txt", mime: "text/plain", make: residueList},
+  {t: "Masked FASTA", d: "Both sequences with predicted interacting residues in upper case.",
+   ext: "_interacting.fasta", mime: "text/plain", make: fastaCalled},
+  {t: "Model Information", d: "Model, run, pair, sequences, threshold and the input schema.",
+   ext: "_model_info.txt", mime: "text/plain", make: modelInfoText}
+];
+const DL_ICON = `<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+  <path d="M8 1.5v9m0 0L4.6 7.1M8 10.5l3.4-3.4" fill="none" stroke="var(--a)"
+    stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M2 12.5v1.2a.8.8 0 0 0 .8.8h10.4a.8.8 0 0 0 .8-.8v-1.2" fill="none"
+    stroke="var(--a)" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+
+function dlCard(title, desc, filename, onClick) {
+  const b = el("button", "dl");
+  b.type = "button";
+  b.innerHTML = DL_ICON;
+  const txt = el("span");
+  txt.append(el("span", "dt", title), el("span", "dd", desc),
+             el("span", "dn", filename));
+  b.append(txt);
+  b.addEventListener("click", () => onClick(b));
+  return b;
+}
+
+function drawDownloads() {
+  const g = $("#dlgrid"); g.textContent = "";
+  DOWNLOADS.forEach(d => g.append(
+    dlCard(d.t, d.d, stem(d.min) + d.ext,
+      () => download(stem(d.min) + d.ext, d.make(), d.mime))));
+
+  // One card per figure per format, driven by the same panels that carry a save
+  // control. A vector figure gets two cards; the attention maps, being raster,
+  // get one.
+  const fg = $("#figgrid"); fg.textContent = "";
+  const panels = figurePanels();
+  $("#figwrap").hidden = !panels.length;
+  panels.forEach(panel => {
+    const title = panelLabel(panel);
+    const kinds = panelHasSvg(panel) ? ["svg", "png"] : ["png"];
+    kinds.forEach(kind => {
+      const note = kind === "svg"
+        ? "Figure, SVG. Vector: scales without blurring and the text stays text."
+        : "Figure, PNG at 2\u00d7 scale.";
+      fg.append(dlCard(title, note, panelFigName(panel, kind),
+        async btn => {
+          const dt = btn.querySelector(".dt"), label = dt.textContent;
+          btn.disabled = true; dt.textContent = "Saving\u2026";
+          try {
+            if (kind === "svg") {
+              const text = await withFigureSvg(panel, svg => svgText(svg));
+              saveBlob(new Blob([text], {type: "image/svg+xml"}),
+                       panelFigName(panel, "svg"));
+            } else {
+              saveBlob(await canvasBlob(await panelToCanvas(panel)),
+                       panelFigName(panel, "png"));
+            }
+          } catch (e) { /* the label is restored either way */ }
+          dt.textContent = label;
+          btn.disabled = false;
+        }));
+    });
+  });
+}
+
+/* Everything in one archive: the text outputs built in memory, the figures
+   rasterised one at a time so a long report does not spike memory. */
+async function downloadAll(btn, formats) {
+  const label = btn.textContent;
+  // Every variant is disabled while one runs: three overlapping passes would
+  // fight over the off-stage figure host and each other's progress labels.
+  const all = [...document.querySelectorAll(".dlall")];
+  all.forEach(b => { b.disabled = true; });
+  const enc = new TextEncoder();
+  const entries = [];
+  try {
+    DOWNLOADS.forEach(d =>
+      entries.push({ name: stem(d.min) + d.ext, data: enc.encode(d.make()) }));
+
+    // Both formats for every figure that has both. The SVG costs almost nothing
+    // to add -- it is text, and it is already being built to make the PNG -- and
+    // deciding later which one was wanted is easier than going back for it.
+    //
+    // Names are made unique here as a backstop. The section is already part of
+    // the name, which is what separates the probability track from the sequence
+    // ribbon, but the slug is capped in length and two long chain identifiers
+    // could still meet inside that cap. A zip holding two members of one name is
+    // a figure quietly lost, so a repeat gets a suffix instead.
+    const used = new Set();
+    const unique = name => {
+      if (!used.has(name)) { used.add(name); return name; }
+      const dot = name.lastIndexOf("."), base = name.slice(0, dot), ext = name.slice(dot);
+      let k = 2;
+      while (used.has(base + "_" + k + ext)) k++;
+      const out = base + "_" + k + ext;
+      used.add(out); return out;
+    };
+    entries.forEach(e => used.add(e.name));
+
+    const panels = figurePanels();
+    for (let i = 0; i < panels.length; i++) {
+      btn.textContent = `Rendering figure ${i + 1} of ${panels.length}\u2026`;
+      if (formats.includes("svg") && panelHasSvg(panels[i])) {
+        const text = await withFigureSvg(panels[i], svg => svgText(svg));
+        entries.push({ name: unique(panelFigName(panels[i], "svg")),
+                       data: enc.encode(text) });
+      }
+      if (formats.includes("png")) {
+        const blob = await canvasBlob(await panelToCanvas(panels[i]));
+        entries.push({ name: unique(panelFigName(panels[i], "png")),
+                       data: new Uint8Array(await blob.arrayBuffer()) });
+      }
+    }
+
+    btn.textContent = "Packaging\u2026";
+    const zip = makeZip(entries);
+    const url = URL.createObjectURL(zip);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = stem(true) + "_report_files_" + formats.join("_") + ".zip";
+    a.style.display = "none";
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 0);
+    btn.textContent = `Saved ${entries.length} files`;
+  } catch (e) {
+    btn.textContent = "Could not package";
+  }
+  setTimeout(() => {
+    btn.textContent = label;
+    all.forEach(b => { b.disabled = false; });
+  }, 2400);
+}
+
+/* ---------- enrichment facets ---------- */
+function enrichPanels() {
+  const box = $("#enrich"); box.textContent = "";
+  CH.forEach(ch => {
+    const p = el("div", "panel");
+    p.setAttribute("data-params", "thr");
+    p.setAttribute("data-title", chainTitle(ch, "Interface Composition"));
+    const h = el("div", "ptitle");
+    const d = el("span", "dot"); d.style.background = ch.hue;
+    h.append(d, el("span", "ptext"));
+    p.append(h);
+    const cap = el("p", "pcap"); cap.id = "ecap-" + ch.key; p.append(cap);
+    const plot = el("div", "plot"); plot.id = "enr-" + ch.key; p.append(plot);
+    box.append(p);
+  });
+  // The key used to sit once below both facets, as HTML. Each figure carries
+  // its own now: a saved figure has to explain itself on its own.
+}
+function drawEnrich(ch) {
+  const plot = $("#enr-" + ch.key); if (!plot) return;
+  const idx = calledIdx(ch, THR);
+  const cap = $("#ecap-" + ch.key);
+  plot.querySelectorAll("svg").forEach(n => n.remove());
+
+  const total = ch.seq.length;
+  const bgN = {}, fgN = {};
+  AA.forEach(a => { bgN[a] = 0; fgN[a] = 0; });
+  for (const c of ch.seq) if (c in bgN) bgN[c]++;
+  idx.forEach(i => { const c = ch.seq[i]; if (c in fgN) fgN[c]++; });
+
+  const MIN_N = 3;
+  const rows = AA.filter(a => fgN[a] >= MIN_N && bgN[a] > 0).map(a => ({
+    aa: a, n: fgN[a],
+    lfc: Math.log2((fgN[a] / Math.max(1, idx.length)) / (bgN[a] / total))
+  })).sort((x, y) => y.lfc - x.lfc);
+
+  cap.textContent = idx.length + " residues predicted interacting"
+    + (rows.length ? ", " + rows.length + " residue types with ≥ " + MIN_N + " occurrences shown."
+                   : ". Nothing reaches " + MIN_N + " occurrences at this threshold.");
+
+  if (!rows.length) return;
+  const W = Math.max(260, plot.clientWidth);
+  // padR holds the value column, which is right-aligned at the figure's edge:
+  // at the larger size "+0.00  n= 3" needs more than the 74 it had.
+  const rowH = 19, padT = 22, padB = 22, padL = 28, padR = 88;
+  const legendH = 20;   // the key, inside the figure so a saved copy keeps it
+  const H = padT + rows.length * rowH + padB + legendH;
+  const pw = W - padL - padR;
+  const lim = Math.max(1, Math.ceil(Math.max(...rows.map(r => Math.abs(r.lfc))) * 2) / 2);
+  const mid = padL + pw / 2;
+  const xOf = v => mid + (pw / 2) * (v / lim);
+
+  const svg = svgEl("svg", {viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": ch.role + " log2 enrichment of each residue type among predicted interacting residues"});
+
+  [-lim, -lim / 2, 0, lim / 2, lim].forEach(v => {
+    svg.append(svgEl("line", {x1: xOf(v), y1: padT - 6, x2: xOf(v), y2: H - padB - legendH,
+      stroke: v === 0 ? "var(--ink-2)" : "var(--rule-2)", "stroke-width": v === 0 ? 1.2 : 1}));
+    svg.append(label(xOf(v), H - padB - legendH + 13,
+      (v > 0 ? "+" : "") + (Number.isInteger(v) ? v : v.toFixed(1)),
+      {anchor: "middle", size: 11}));
+  });
+  svg.append(label(xOf(0), padT - 10, "log\u2082 ratio to the whole sequence",
+    {anchor: "middle", size: 11, mono: false}));
+
+  rows.forEach((r, i) => {
+    const y = padT + i * rowH, bh = rowH - 5;
+    const x0 = r.lfc >= 0 ? xOf(0) : xOf(r.lfc);
+    const bwid = Math.max(1.5, Math.abs(xOf(r.lfc) - xOf(0)));
+    svg.append(svgEl("rect", {x: x0, y, width: bwid, height: bh,
+      fill: r.lfc >= 0 ? "var(--enrich)" : "var(--deplete)"}));
+    svg.append(label(padL - 6, y + bh - 2, r.aa,
+      {anchor: "end", size: 13, weight: 600, fill: "var(--ink)"}));
+    // value column, right-aligned at a fixed x so neither pole can overflow
+    svg.append(label(W - 2, y + bh - 2,
+      (r.lfc > 0 ? "+" : "") + r.lfc.toFixed(2) + "  n=" + String(r.n).padStart(2),
+      {anchor: "end", size: 11, fill: "var(--ink-2)"}));
+  });
+
+  // Both halves name the same comparison, in the same shape, and say what the
+  // comparison is against. "enriched" / "depleted" named an action nothing had
+  // performed, and only one side said what the baseline was.
+  fitHeight(svg, W, H,
+    svgLegend(svg, [["var(--enrich)", "more common than in the whole sequence"],
+                    ["var(--deplete)", "less common than in the whole sequence"]],
+              0, H - 5, W));
+
+  plot.append(svg);
+}
+
+/* ---------- score distribution ---------- */
+const NB = 20;
+function drawDist() {
+  const plot = $("#dist"), tip = $("#dist-tip"), t = tipFns(plot, tip);
+  // padB carries the tick labels, the axis title and the key below them.
+  const W = Math.max(300, plot.clientWidth), H = 232;
+  const padL = 42, padR = 22, padT = 12, padB = 56;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  plot.querySelectorAll("svg").forEach(n => n.remove());
+
+  const series = CH.map(ch => {
+    const b = new Array(NB).fill(0);
+    ch.probs.forEach(p => b[Math.min(NB - 1, Math.floor(p * NB))]++);
+    return {ch, pct: b.map(c => 100 * c / ch.probs.length), raw: b};
+  });
+  const maxY = Math.max(10, Math.ceil(Math.max(...series.flatMap(s => s.pct)) / 10) * 10);
+  const yOf = v => padT + ph * (1 - v / maxY);
+  const gw = pw / NB;
+
+  const svg = svgEl("svg", {viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": "Share of residues per probability bin, both sequences"});
+  ticks(0, maxY, 4).forEach(v => {
+    svg.append(svgEl("line", {x1: padL, y1: yOf(v), x2: padL + pw, y2: yOf(v),
+      stroke: v === 0 ? "var(--rule)" : "var(--rule-2)", "stroke-width": 1}));
+    svg.append(label(padL - 7, yOf(v) + 3, v + "%", {anchor: "end", size: 11.5}));
+  });
+
+  series.forEach((s, si) => {
+    const bwid = (gw - 3) / 2;
+    s.pct.forEach((v, bi) => {
+      const x = padL + bi * gw + 1.5 + si * (bwid + 1);
+      const hgt = Math.max(v > 0 ? .8 : 0, ph * v / maxY);
+      const r = svgEl("rect", {x, y: padT + ph - hgt, width: bwid, height: hgt,
+        fill: s.ch.hue});
+      r.style.cursor = "crosshair";
+      r.addEventListener("mouseenter", e => {
+        const b = plot.getBoundingClientRect();
+        t.show(`<b>${s.ch.role}</b><br><span class="k">bin</span> `
+          + `${fx(bi / NB)}–${fx((bi + 1) / NB)}<br>`
+          + `<span class="k">residues</span> ${s.raw[bi]} (${v.toFixed(1)}%)`,
+          e.clientX - b.left, padT + ph - hgt);
+      });
+      r.addEventListener("mouseleave", t.hide);
+      svg.append(r);
+    });
+  });
+
+  const tx = padL + pw * THR;
+  svg.append(svgEl("line", {x1: tx, y1: padT, x2: tx, y2: padT + ph,
+    stroke: "var(--ink-2)", "stroke-width": 1.4, "stroke-dasharray": "5 3"}));
+  const flip = THR > .62;   // keep the marker label inside the plot at high thresholds
+  svg.append(label(tx + (flip ? -5 : 5), padT + 9, "threshold",
+    {size: 12, fill: "var(--ink-2)", weight: 600, anchor: flip ? "end" : "start"}));
+
+  [0, .25, .5, .75, 1].forEach(v => {
+    const x = padL + pw * v;
+    svg.append(svgEl("line", {x1: x, y1: padT + ph, x2: x, y2: padT + ph + 4,
+      stroke: "var(--rule)", "stroke-width": 1}));
+    svg.append(label(x, padT + ph + 16, fx(v), {anchor: "middle", size: 11.5}));
+  });
+  svg.append(label(padL + pw / 2, padT + ph + 30, "Interface probability",
+    {anchor: "middle", size: 11.5, mono: false}));
+
+  // In the figure, so a saved copy says which bar is which chain.
+  fitHeight(svg, W, H,
+    svgLegend(svg, CH.map(ch => [ch.hue, ch.role + " · " + ch.id]),
+              padL, padT + ph + 48, pw));
+
+  plot.append(svg);
+}
+
+/* ---------- attention ----------
+   Read from the bundle and nothing else. A pair carries its own block, and the
+   run may carry one as a shared fallback. When neither is there the section
+   says so and draws nothing: it used to fall back to seeded noise, which a
+   reader had no way to tell apart from model output.
+
+   The run summarises every head but ships a binned map for only some of them,
+   so the selector shades the whole grid and enables only the heads it can
+   actually draw. Every head's map is in the run's attention file. */
+let ATT_BLOCK = null, ATT_SPEC = null, ATT_SUMMARY = null, ATT_ANYMAP = false;
+let NBA, NBB;   // bin counts depend on the selected pair's chain lengths
+let attLayer = 0, attHead = 0;
+
+const attMap = (l, h) =>
+  (ATT_BLOCK && ATT_BLOCK.maps) ? (ATT_BLOCK.maps[`L${l}H${h}`] || null) : null;
+const attHasMap = (l, h) => !!attMap(l, h);
+
+function attDims() {
+  NBA = Math.ceil(CH[0].seq.length / ATT_SPEC.bin_a);
+  NBB = Math.ceil(CH[1].seq.length / ATT_SPEC.bin_b);
+}
+
+/* Open on the head with the most cross-chain mass among those that have a map,
+   so the first thing shown is both drawable and worth looking at. */
+function attPickHead() {
+  let best = null, bestv = -Infinity;
+  for (let l = 0; l < ATT_SPEC.n_layers; l++) {
+    for (let h = 0; h < ATT_SPEC.n_heads; h++) {
+      if (!attHasMap(l, h)) continue;
+      const v = (ATT_SUMMARY[l] || [])[h];
+      if (typeof v === "number" && v > bestv) { bestv = v; best = [l, h]; }
+    }
+  }
+  return best;
+}
+
+function attInit() {
+  if (!ATTENTION_ENABLED) return false;
+  // The aggregate is built from this pair's maps, so it cannot outlive it.
+  AGG_CACHE = null;
+  ATT_BLOCK = pair.attention || DATA.attention || null;
+  const ok = !!(ATT_BLOCK && ATT_BLOCK.summary && ATT_BLOCK.n_layers
+                && ATT_BLOCK.n_heads && ATT_BLOCK.bin_a && ATT_BLOCK.bin_b);
+  ATT_SPEC = ok ? ATT_BLOCK : null;
+  ATT_SUMMARY = ok ? ATT_BLOCK.summary : null;
+  ATT_ANYMAP = false;
+
+  if (!ok) {
+    ATT_BLOCK = null;
+    // Leave no canvas from a previous pair behind: the downloads list collects
+    // figure panels by looking for one.
+    $("#attmap").querySelectorAll("canvas").forEach(n => n.remove());
+    $("#att-notice").hidden = false;
+    $("#att-panel-sel").hidden = true;
+    $("#att-panel-map").hidden = true;
+    return false;
+  }
+
+  attDims();
+
+  // A map stored the wrong way round is the same length as a correct one, so
+  // the length check in drawAttMap cannot see it. When the run wrote down the
+  // grid it meant, disagreement with the grid these sequences imply means the
+  // maps are not laid out the way this page reads them.
+  const gridA = ATT_BLOCK.n_bins_a, gridB = ATT_BLOCK.n_bins_b;
+  if (gridA != null && gridB != null && (gridA !== NBA || gridB !== NBB)) {
+    ATT_BLOCK = null; ATT_SPEC = null; ATT_SUMMARY = null;
+    $("#attmap").querySelectorAll("canvas").forEach(n => n.remove());
+    $("#aggmap").querySelectorAll("canvas").forEach(n => n.remove());
+    $("#att-notice").hidden = false;
+    $("#att-notice").querySelector("p").innerHTML =
+      `<span class="ntitle">Not shown &mdash; the attention does not match this pair</span>`
+      + `The run recorded a grid of ${gridA} &times; ${gridB} cells, but these `
+      + `sequences give ${NBA} &times; ${NBB}. The per-residue probabilities above are `
+      + `unaffected.`;
+    $("#att-panel-sel").hidden = true;
+    $("#att-panel-map").hidden = true;
+    $("#att-panel-agg").hidden = true;
+    return false;
+  }
+
+  const pick = attPickHead();
+  ATT_ANYMAP = !!pick;
+  if (pick) {
+    attLayer = pick[0];
+    attHead = pick[1];
+  } else {
+    attLayer = Math.min(attLayer, ATT_SPEC.n_layers - 1);
+    attHead = Math.min(attHead, ATT_SPEC.n_heads - 1);
+    $("#attmap").querySelectorAll("canvas").forEach(n => n.remove());
+  }
+  // Say what a cell covers, rather than leaving the reader to work it out from
+  // the axis ticks. One residue each way is the usual case and the easy read.
+  const cellNote = $("#attcell");
+  if (cellNote) {
+    cellNote.textContent = (ATT_SPEC.bin_a === 1 && ATT_SPEC.bin_b === 1)
+      ? "Each cell is one residue of each chain."
+      : `This pair was too large to carry a cell per residue, so each cell `
+        + `averages ${ATT_SPEC.bin_a} residues of A by ${ATT_SPEC.bin_b} of B.`;
+  }
+  $("#att-notice").hidden = true;
+  $("#att-panel-sel").hidden = false;
+  // Summary without a single map is a legitimate state: the grid still says
+  // which heads carry cross-chain mass, there is just nothing to plot.
+  $("#att-panel-map").hidden = !ATT_ANYMAP;
+  return true;
+}
+
+/* What one cell of the map covers, in the chain's own numbering. At one cell per
+   residue that is a single residue, and it is named the way the rest of the
+   report names residues (Y489) rather than printed as a range of one. */
+function cellLabel(ch, binIdx, bin) {
+  const i = binIdx * bin;
+  const pos = i + ch.offset;
+  if (bin === 1) return (ch.seq[i] || "") + pos;
+  // The last bin of an axis is usually partial; stop it at the real end rather
+  // than quoting positions the chain does not have.
+  const last = Math.min(i + bin - 1, ch.seq.length - 1);
+  return pos + "–" + (last + ch.offset);
+}
+
+/* ramp lookup for the canvas, resolved per draw so the theme is respected */
+function rampColors(prefix) {
+  const cs = getComputedStyle(document.documentElement);
+  const out = [];
+  for (let s = 1; s <= 6; s++) out.push(cs.getPropertyValue("--" + prefix + s).trim());
+  return out;
+}
+
+function drawHeadGrid() {
+  if (!ATTENTION_ENABLED) return;
+  const g = $("#headgrid");
+  g.textContent = "";
+  if (!ATT_SPEC) return;
+  const H = ATT_SPEC.n_heads;
+  g.style.gridTemplateColumns = `auto repeat(${H}, minmax(13px, 1fr))`;
+  const ramp = rampColors("ra");
+  g.append(el("div", "hgtop", ""));
+  for (let h = 0; h < H; h++) g.append(el("div", "hgtop", String(h)));
+  let drawable = 0;
+  for (let l = 0; l < ATT_SPEC.n_layers; l++) {
+    g.append(el("div", "hglabel", "L" + l));
+    for (let h = 0; h < H; h++) {
+      // A summary row shorter than n_heads would otherwise throw here; treat a
+      // missing scalar as zero mass rather than losing the whole grid.
+      const v = Number((ATT_SUMMARY[l] || [])[h]) || 0;
+      const has = attHasMap(l, h);
+      if (has) drawable++;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.style.setProperty("--hc", ramp[Math.min(5, Math.floor(v * 6))]);
+      b.setAttribute("aria-pressed", String(l === attLayer && h === attHead));
+      b.setAttribute("aria-label",
+        `layer ${l}, head ${h}, mass ${v.toFixed(2)}`
+        + (has ? "" : ", no map in this report"));
+      b.title = `L${l} H${h} — ${v.toFixed(3)}`
+        + (has ? "" : "\nno map in this report; see the run's attention file");
+      if (has) {
+        b.addEventListener("click", () => {
+          attLayer = l; attHead = h; drawHeadGrid(); drawAttMap();
+        });
+      } else {
+        // Not `disabled`: that would repaint the cell and break the shading the
+        // caption promises. Inert, and said to be inert, is what is wanted.
+        b.setAttribute("aria-disabled", "true");
+        b.style.cursor = "default";
+      }
+      g.append(b);
+    }
+  }
+  const cap = ATT_SPEC.n_layers * H;
+  const note = $("#headcount");
+  if (note) {
+    note.textContent = drawable === cap
+      ? `All ${cap} heads carry a map.`
+      : `${drawable} of ${cap} heads carry a map in this report; the rest are shaded `
+        + `from their summary value and are not selectable.`;
+  }
+  const lg = $("#headlegend"); lg.textContent = "";
+  const s = el("span");
+  const sc = el("div", "rscale");
+  ramp.forEach(c => { const i = el("i"); i.style.background = c; sc.append(i); });
+  s.append(el("span", null, "low"), sc, el("span", null, "high"));
+  s.style.gap = "7px";
+  lg.append(s);
+}
+
+/* One renderer for both heatmaps -- the per-head map and the aggregate. They
+   differ only in their data, their title and the first line of the tooltip, so
+   sharing the canvas code keeps the two from drifting apart. */
+function renderHeatmap(host, tip, cells, tipHead) {
+  const t = tipFns(host, tip);
+  host.querySelectorAll("canvas").forEach(n => n.remove());
+
+  const W = Math.max(300, host.clientWidth);
+  // left gutter: marginal strip, then the tick labels hard against the plot
+  const margW = 28, labW = 34, padR = 8, margH = 28, titleH = 6;
+  const padL = margW + labW, gapm = 6, padT = titleH + margH + gapm, padB = 24;
+  const plotW = W - padL - padR;
+  const cellW = plotW / NBA;
+  const plotH = Math.min(430, Math.max(170, cellW * NBB * 0.55));
+  const cellH = plotH / NBB;
+  const H = padT + plotH + padB;
+
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const cvs = document.createElement("canvas");
+  cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr);
+  cvs.style.aspectRatio = W + " / " + H;
+  const x = cvs.getContext("2d");
+  x.scale(dpr, dpr);
+
+  const cs = getComputedStyle(document.documentElement);
+  const muted = cs.getPropertyValue("--muted").trim();
+  const rule = cs.getPropertyValue("--rule").trim();
+  const surface = cs.getPropertyValue("--surface").trim();
+  const ramp = rampColors("ra");
+  const aHue = cs.getPropertyValue("--a").trim();
+  const bHue = cs.getPropertyValue("--b").trim();
+
+  x.fillStyle = surface; x.fillRect(0, 0, W, H);
+
+  const m = cells;
+  const rowSum = new Float32Array(NBB), colSum = new Float32Array(NBA);
+  for (let yy = 0; yy < NBB; yy++) for (let xx = 0; xx < NBA; xx++) {
+    const v = m[yy * NBA + xx];
+    rowSum[yy] += v; colSum[xx] += v;
+  }
+  let maxRow = 0, maxCol = 0;
+  for (let i = 0; i < NBB; i++) if (rowSum[i] > maxRow) maxRow = rowSum[i];
+  for (let i = 0; i < NBA; i++) if (colSum[i] > maxCol) maxCol = colSum[i];
+
+  // heatmap
+  for (let yy = 0; yy < NBB; yy++) {
+    for (let xx = 0; xx < NBA; xx++) {
+      const v = m[yy * NBA + xx];
+      x.fillStyle = ramp[Math.min(5, Math.floor(v * 6))];
+      x.fillRect(padL + xx * cellW, padT + yy * cellH,
+                 Math.ceil(cellW) + .5, Math.ceil(cellH) + .5);
+    }
+  }
+  x.strokeStyle = rule; x.lineWidth = 1;
+  x.strokeRect(padL + .5, padT + .5, plotW - 1, plotH - 1);
+
+  // marginals: chain A above, chain B to the left
+  x.fillStyle = aHue;
+  for (let xx = 0; xx < NBA; xx++) {
+    const h = maxCol > 0 ? (colSum[xx] / maxCol) * margH : 0;
+    x.fillRect(padL + xx * cellW, padT - gapm - h, Math.max(.6, cellW - .4), h);
+  }
+  x.fillStyle = bHue;
+  for (let yy = 0; yy < NBB; yy++) {
+    const w = maxRow > 0 ? (rowSum[yy] / maxRow) * margW : 0;
+    x.fillRect(margW - w, padT + yy * cellH, w, Math.max(.6, cellH - .4));
+  }
+
+  // axis ticks in full-length residue numbering
+  x.font = '9.5px ui-monospace, Menlo, monospace';
+  x.fillStyle = muted;
+  x.textAlign = "center"; x.textBaseline = "top";
+  ticks(CH[0].offset, CH[0].offset + CH[0].seq.length - 1, 6).forEach(v => {
+    const px = padL + ((v - CH[0].offset) / ATT_SPEC.bin_a) * cellW;
+    if (px > padL + plotW) return;
+    x.fillText(String(v), px, padT + plotH + 6);
+  });
+  x.textAlign = "right"; x.textBaseline = "middle";
+  ticks(CH[1].offset, CH[1].offset + CH[1].seq.length - 1, 6).forEach(v => {
+    const py = padT + ((v - CH[1].offset) / ATT_SPEC.bin_b) * cellH;
+    if (py > padT + plotH) return;
+    x.fillText(String(v), padL - gapm, py);
+  });
+  // No axis titles on the canvas: the caption names the axes and the legend names
+  // the marginals, so drawing them here only risks collisions with the strips.
+
+  host.append(cvs);
+
+  cvs.style.cursor = "crosshair";
+  cvs.addEventListener("mousemove", e => {
+    const b = cvs.getBoundingClientRect();
+    const sx = (e.clientX - b.left) * (W / b.width);
+    const sy = (e.clientY - b.top) * (H / b.height);
+    if (sx < padL || sx > padL + plotW || sy < padT || sy > padT + plotH) { t.hide(); return; }
+    const bx = Math.min(NBA - 1, Math.floor((sx - padL) / cellW));
+    const by = Math.min(NBB - 1, Math.floor((sy - padT) / cellH));
+    t.show(`<b>${tipHead}</b><br>`
+      + `<span class="k">A</span> ${cellLabel(CH[0], bx, ATT_SPEC.bin_a)} &nbsp; `
+      + `<span class="k">B</span> ${cellLabel(CH[1], by, ATT_SPEC.bin_b)}<br>`
+      + `<span class="k">weight</span> ${m[by * NBA + bx].toFixed(3)}`
+      + (ATT_SPEC.direction && ATT_SPEC.direction !== "mean"
+          ? `<br><span class="k">(${ATT_SPEC.direction})</span>` : ""),
+      (e.clientX - b.left), sy * (b.height / H));
+  });
+  cvs.addEventListener("mouseleave", t.hide);
+
+  return { aHue, bHue, ramp };
+}
+
+function drawMapLegend(sel, paints, valueLabel) {
+  const lg = $(sel); if (!lg) return;
+  lg.textContent = "";
+  [[paints.aHue, "chain A marginal (top)"],
+   [paints.bHue, "chain B marginal (left)"]].forEach(([c, lab]) => {
+    const s = el("span"); const i = el("i"); i.style.background = c;
+    s.append(i, el("span", null, lab)); lg.append(s);
+  });
+  const s2 = el("span");
+  const sc = el("div", "rscale");
+  paints.ramp.forEach(c => { const i = el("i"); i.style.background = c; sc.append(i); });
+  s2.append(el("span", null, valueLabel), sc);
+  s2.style.gap = "7px"; lg.append(s2);
+}
+
+function drawAttMap() {
+  if (!ATTENTION_ENABLED) return;
+  const host = $("#attmap"), tip = $("#att-tip");
+  host.querySelectorAll("canvas").forEach(n => n.remove());
+  // Nothing to draw: no block, or a block whose selected head carries no map.
+  // attInit has already hidden the panel in both cases.
+  if (!ATT_SPEC || !ATT_ANYMAP || !attMap(attLayer, attHead)) return;
+
+  // The grid is worked out here from the chain lengths and the bin sizes; the
+  // map itself comes from the run. If the two disagree the cells would be read
+  // past the end of the array and the figure would paint undefined values as if
+  // they were weights -- wrong, and wrong in a way nobody could see. Refuse
+  // instead. It would take a run whose sidecar does not match its own
+  // sequences, which is the shape a pair-id collision would have.
+  if (attMap(attLayer, attHead).length !== NBA * NBB) {
+    $("#att-panel-map").hidden = true;
+    $("#att-panel-agg").hidden = true;
+    $("#att-notice").hidden = false;
+    $("#att-notice").querySelector("p").innerHTML =
+      `<span class="ntitle">Not shown &mdash; the attention does not match this pair</span>`
+      + `This run recorded a map of ${attMap(attLayer, attHead).length} cells where `
+      + `this pair needs ${NBA * NBB} (${NBA} &times; ${NBB}). Rather than draw numbers `
+      + `that may belong to another pair, the figure is withheld. The per-residue `
+      + `probabilities above are unaffected.`;
+    return;
+  }
+
+  $("#atttitle").textContent =
+    `Cross-Attention Map — Layer ${attLayer}, Head ${attHead}`;   // span, not the row
+
+  const paints = renderHeatmap(host, tip, attMap(attLayer, attHead),
+                               `L${attLayer} H${attHead}`);
+  drawMapLegend("#attlegend", paints, "weight");
+}
+
+/* ---------- aggregate over every head ----------
+   120 heads is more than anyone will click through, so this summarises them in
+   one figure. Two views, because they answer different questions:
+
+   max  -- the largest weight any head gave that cell. Sparse structure survives:
+           a single head with a sharp spot shows up. Says "some head looked
+           here", not "the model attends here on average".
+
+   apc  -- the mean across heads, with the average product correction applied:
+           each cell has (row total x column total) / grand total subtracted.
+           The correction comes from coevolution analysis and is the same step
+           ESM's own contact-prediction head performs (after symmetrising, which
+           does not apply to a rectangular two-chain block). It removes the
+           background a busy row or column imposes on every cell it crosses,
+           which is what otherwise makes an averaged attention map read as
+           stripes rather than spots. Cells that fall below their background
+           come out negative and are shown as empty.
+
+   Both are built from the maps already in the page, each first multiplied back
+   by its head's own scale so that heads are comparable; both are then scaled to
+   [0, 1] for the shared colour ramp. Neither is a contact map -- see the
+   caveats below the per-head figure, which apply here with more force, not
+   less, since combining heads mixes together whatever each was doing. */
+let AGG_CACHE = null;
+let aggMode = "max";
+
+function aggApc(m) {
+  const row = new Float64Array(NBB), col = new Float64Array(NBA);
+  let tot = 0;
+  for (let y = 0; y < NBB; y++) {
+    for (let xx = 0; xx < NBA; xx++) {
+      const v = m[y * NBA + xx];
+      row[y] += v; col[xx] += v; tot += v;
+    }
+  }
+  const out = new Float32Array(m.length);
+  if (!(tot > 0)) return out;
+  for (let y = 0; y < NBB; y++) {
+    for (let xx = 0; xx < NBA; xx++) {
+      const i = y * NBA + xx;
+      out[i] = Math.max(0, m[i] - (row[y] * col[xx]) / tot);
+    }
+  }
+  return out;
+}
+
+function aggNorm(m) {
+  let mx = 0;
+  for (let i = 0; i < m.length; i++) if (m[i] > mx) mx = m[i];
+  if (mx > 0) for (let i = 0; i < m.length; i++) m[i] /= mx;
+  return m;
+}
+
+function aggregate() {
+  if (AGG_CACHE) return AGG_CACHE;
+  const n = NBA * NBB;
+  const mx = new Float32Array(n), mean = new Float64Array(n);
+  const scales = ATT_BLOCK ? ATT_BLOCK.scales : null;
+  let heads = 0, scaled = 0;
+
+  for (let l = 0; l < ATT_SPEC.n_layers; l++) {
+    for (let h = 0; h < ATT_SPEC.n_heads; h++) {
+      const m = attMap(l, h);
+      if (!m || m.length !== n) continue;
+      // Back to the head's own magnitude. Without the divisor every head peaks
+      // at 1 and a head that hardly attends across the chains would weigh as
+      // much as one that does little else. A run from before `scales` existed
+      // has none, and then this is a mean of normalised maps -- still useful
+      // for the max view, blunter for the mean.
+      const s = scales ? Number((scales[l] || [])[h]) : NaN;
+      const k = (isFinite(s) && s > 0) ? s : 1;
+      if (isFinite(s) && s > 0) scaled++;
+      for (let i = 0; i < n; i++) {
+        const v = m[i] * k;
+        if (v > mx[i]) mx[i] = v;
+        mean[i] += v;
+      }
+      heads++;
+    }
+  }
+  if (heads) for (let i = 0; i < n; i++) mean[i] /= heads;
+
+  AGG_CACHE = {
+    heads: heads,
+    scaled: scaled,
+    max: aggNorm(mx),
+    apc: aggNorm(aggApc(mean)),
+  };
+  return AGG_CACHE;
+}
+
+function drawAggMap() {
+  if (!ATTENTION_ENABLED) return;
+  const host = $("#aggmap"), tip = $("#agg-tip");
+  if (!host) return;
+  host.querySelectorAll("canvas").forEach(n => n.remove());
+  if (!ATT_SPEC || !ATT_ANYMAP) { $("#att-panel-agg").hidden = true; return; }
+  const first = attMap(attLayer, attHead);
+  if (!first || first.length !== NBA * NBB) { $("#att-panel-agg").hidden = true; return; }
+  $("#att-panel-agg").hidden = false;
+
+  const agg = aggregate();
+  const cells = aggMode === "apc" ? agg.apc : agg.max;
+
+  $("#aggtitle").textContent = aggMode === "apc"
+    ? `All ${agg.heads} Heads — Mean, Background-Corrected`
+    : `All ${agg.heads} Heads — Strongest Weight per Cell`;
+
+  const note = $("#aggnote");
+  if (note) {
+    note.textContent = aggMode === "apc"
+      ? "The mean across every head, with each cell's row-and-column background "
+        + "subtracted, so a cell stands out only if it exceeds what its own row "
+        + "and column would give it anyway. Cells below their background are "
+        + "shown as empty."
+      : "The largest weight any single head gave each cell. A sharp spot from "
+        + "one head survives here, where averaging would bury it — so this "
+        + "says some head looked at that pair of residues, not that the model "
+        + "attends there in general.";
+    if (!agg.scaled) {
+      note.textContent += " This run recorded no per-head scale, so the heads "
+        + "are combined as stored, each already at its own maximum.";
+    }
+  }
+
+  const paints = renderHeatmap(host, tip, cells,
+    aggMode === "apc" ? "all heads, corrected mean" : "all heads, max");
+  drawMapLegend("#agglegend", paints, aggMode === "apc" ? "above background" : "max weight");
+
+  [["#agg-max", "max"], ["#agg-apc", "apc"]].forEach(([sel, mode]) => {
+    const b = $(sel);
+    if (b) b.setAttribute("aria-pressed", String(aggMode === mode));
+  });
+}
+
+(function aggControls() {
+  if (!ATTENTION_ENABLED) return;
+  [["#agg-max", "max"], ["#agg-apc", "apc"]].forEach(([sel, mode]) => {
+    const b = document.querySelector(sel);
+    if (b) b.addEventListener("click", () => { aggMode = mode; drawAggMap(); });
+  });
+})();
+
+/* ---------- skipped pairs ---------- */
+(function skipped() {
+  const box = $("#skipped");
+  if (!DATA.skipped.length) {
+    const p = el("div", "panel"); p.append(el("p", "pcap", "Every submitted pair was scored."));
+    box.append(p); return;
+  }
+  DATA.skipped.forEach(s => {
+    const n = el("div", "notice");
+    n.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 1.6 15 14H1L8 1.6Z" fill="none" stroke="var(--warn)" stroke-width="1.6"/>
+      <path d="M8 6v4M8 11.6v.9" stroke="var(--warn)" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+    // Sequence names come from FASTA headers, which the submitter writes, so
+    // every value below is appended as text and never as markup: a "<" in a
+    // name must not be able to become an element.
+    const txt = t => document.createTextNode(t);
+    const p = el("p");
+    // Stated in residues. The submitter chose sequences, so a count of tokens
+    // against a budget is a unit they never used and cannot act on directly.
+    const ctl = DATA.run.control_tokens || 3;
+    const maxLen = DATA.run.max_combined_len
+      || (DATA.run.token_limit ? DATA.run.token_limit - ctl : null);
+    const combined = typeof s.tokens === "number" ? s.tokens - ctl : null;
+    p.append(el("span", "ntitle", "Dropped — " + s.reason));
+    p.append(el("strong", "m", s.a_id), txt(" + "), el("strong", "m", s.b_id));
+    if (combined != null && maxLen) {
+      p.append(txt(" are "), el("strong", "m", combined + " residues"),
+               txt(" together. The model takes at most "),
+               el("strong", "m", maxLen + " residues"),
+               txt(" across the two sequences."));
+    } else {
+      p.append(txt(" exceed the model's maximum combined sequence length."));
+    }
+    // The id this pair carries in the output files. Older output has no such id
+    // and load_skipped falls back to "<a> + <b>", which is already on the line
+    // above, so it is only worth printing when it says something new.
+    if (s.pair_id && s.pair_id !== s.a_id + " + " + s.b_id) {
+      p.append(el("span", "nref", s.pair_id));
+    }
+    n.append(p); n.style.marginTop = "0"; box.append(n);
+  });
+})();
+
+/* ---------- table of contents ----------
+   Built from the DOM, so it cannot drift out of step with the sections. */
+(function toc() {
+  const nav = $("#toc"), list = $("#toclist"), toggle = $("#toctoggle");
+  const secs = [...document.querySelectorAll("section[id]")]
+    .filter(s => s.querySelector(".shead h2"))
+    .filter(s => !s.hidden);   // a section the bundle has no data for
+  secs.forEach(s => {
+    const li = document.createElement("li");
+    // A section set apart in the report is set apart in the rail too, so the
+    // break between this job's results and the background reading is visible
+    // from either.
+    if (s.classList.contains("s-apart")) li.className = "navapart";
+    const a = document.createElement("a");
+    a.href = "#" + s.id;
+    a.textContent = s.dataset.nav || s.querySelector(".shead h2").textContent;
+    li.append(a); list.append(li);
+  });
+
+  // the toggle only exists at narrow widths, where the rail sits above the report
+  const collapsible = () => getComputedStyle(toggle).display !== "none";
+  const setOpen = v => {
+    nav.dataset.open = String(v);
+    toggle.setAttribute("aria-expanded", String(v));
+  };
+  toggle.addEventListener("click", () => setOpen(nav.dataset.open !== "true"));
+  list.addEventListener("click", e => {
+    if (e.target.closest("a") && collapsible()) setOpen(false);
+  });
+
+  const links = [...nav.querySelectorAll("a")];
+  const mark = id => links.forEach(l =>
+    l.setAttribute("aria-current", String(l.getAttribute("href") === "#" + id)));
+  mark(secs[0].id);
+
+  if (!("IntersectionObserver" in window)) return;
+  const seen = new Set();
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target));
+    if (!seen.size) return;
+    // the highest section still in the band wins, so the marker never jumps back
+    const top = [...seen].sort((a, b) =>
+      a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+    mark(top.id);
+  }, { rootMargin: "-12% 0px -72% 0px" });
+  secs.forEach(s => io.observe(s));
+})();
+
+/* ---------- model information ---------- */
+/* The longest pair the encoder will take, in residues. Older bundles carry only
+   the token limit, so it is derived when it is not stated. */
+function maxCombinedLen() {
+  if (typeof DATA.run.max_combined_len === "number") return DATA.run.max_combined_len;
+  if (typeof DATA.run.token_limit === "number") {
+    return DATA.run.token_limit - (DATA.run.control_tokens || 3);
+  }
+  return null;
+}
+
+function provRows() {
+  return [
+    ["Model", DATA.run.model],
+    ["Training run", DATA.run.model_run],
+    ["Mode", DATA.run.seq_type === "2" ? "bipartite (A vs B)" : "tripartite"],
+    ["Token limit", String(DATA.run.token_limit)],
+    // The limit as a submitter meets it. The encoder counts tokens and wraps a
+    // pair in a <cls> and two <eos>; nobody submitting two sequences is
+    // counting those, so the residue figure is the one that can be acted on.
+    ["Maximum combined sequence length", maxCombinedLen() == null ? "unknown"
+      : maxCombinedLen() + " residues across the two sequences ("
+        + DATA.run.token_limit + " tokens less "
+        + (DATA.run.control_tokens || 3) + " control tokens)"],
+    ["Job", DATA.run.job_name],
+    ["Pair", pairRef(pair) + (pair.label ? "  (" + pair.label + ")" : "")],
+    [CH[0].role, CH[0].id + (CH[0].description ? "  " + CH[0].description : "")],
+    [CH[1].role, CH[1].id + (CH[1].description ? "  " + CH[1].description : "")],
+    ["Threshold", "service default " + fx(DATA.run.default_threshold)
+      + "; set to " + fx(THR) + " on this page"]
+  ];
+}
+/* A Download TSV button in a section heading. The patch panels already had one;
+   these sections are tables too and had no way out of the page at all. */
+function headingTsvButton(sel, filename, rows) {
+  const head = $(sel);
+  if (!head || head.querySelector(".tsvbtn")) return;
+  const b = el("button", "copy tsvbtn", "Download TSV");
+  b.type = "button";
+  b.addEventListener("click", () => {
+    const esc = v => String(v == null ? "" : v).replace(/[\t\r\n]+/g, " ");
+    download(stem(false) + filename,
+             rows().map(r => r.map(esc).join("\t")).join("\n") + "\n",
+             "text/tab-separated-values");
+  });
+  head.append(b);
+}
+
+function drawProv() {
+  const dl = $("#prov"); dl.textContent = "";
+  provRows().forEach(([k, v]) => { dl.append(el("dt", null, k), el("dd", null, v)); });
+  // Rebuilt per pair, so the button is (re)attached here rather than once.
+  headingTsvButton("#s-model .shead", "_model_info.tsv",
+                   () => [["field", "value"], ...provRows()]);
+  $("#schema").innerHTML = "The inference file carries <code>Actual</code> and "
+    + "TP/TN/FP/FN columns, which are zero-filled on a prediction run and are "
+    + "not reported here.";
+}
+
+/* ---------- job files ----------
+   The files the job read and wrote, as opposed to the Downloads section, which
+   the page generates from the embedded data. Run-level, so drawn once. A bundle
+   from the design prototype has no `files` key; the section hides itself. */
+(function drawFiles() {
+  const sec = $("#s-files"), tab = $("#filetab"), cap = $("#filecap");
+  if (!sec || !tab) return;
+  const files = DATA.files || [];
+  if (!files.length) { sec.hidden = true; return; }
+
+  const size = n => {
+    if (typeof n !== "number" || !isFinite(n)) return "";
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+    return (n / (1024 * 1024)).toFixed(1) + " MB";
+  };
+
+  const thead = el("thead");
+  const hr = el("tr");
+  ["File", "Size", "Contents"].forEach(h => hr.append(el("th", null, h)));
+  thead.append(hr);
+  tab.append(thead);
+
+  const body = el("tbody");
+  const groups = [["output", "Written by the prediction step"],
+                  ["input", "Read by the prediction step"]];
+  groups.forEach(([role, label]) => {
+    const mine = files.filter(f => (f.role || "output") === role);
+    if (!mine.length) return;
+    const gr = el("tr");
+    const gc = el("td", "grp", label);
+    gc.colSpan = 3;
+    gr.append(gc);
+    body.append(gr);
+    mine.forEach(f => {
+      const r = el("tr");
+      r.append(el("td", "k", f.name || ""),
+               el("td", "num", size(f.bytes)),
+               el("td", "desc", f.desc || ""));
+      body.append(r);
+    });
+  });
+  tab.append(body);
+
+  headingTsvButton("#s-files .shead", "_job_files.tsv", () => [
+    ["name", "bytes", "role", "contents"],
+    ...files.map(f => [f.name || "", f.bytes == null ? "" : f.bytes,
+                       f.role || "output", f.desc || ""])
+  ]);
+
+  cap.textContent = "These sit together in the job's output folder, this report "
+    + "among them. The probabilities behind every figure on this page come from "
+    + "the class-labels file; the page carries its own copy, so it needs none of "
+    + "them to open.";
+})();
+
+/* ---------- figure export ----------
+   An SVG in the page paints through CSS custom properties, which do not survive
+   being detached, so every computed paint is written onto the clone as a plain
+   attribute first. Web fonts are not available to a detached image either, so the
+   export falls back down the declared font stack. */
+const MARGIN = 14;   // blank space around a saved figure, in figure units
+const PAINT = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-dasharray",
+  "stroke-linecap", "stroke-linejoin", "opacity", "font-family", "font-size",
+  "font-weight", "text-anchor", "dominant-baseline", "letter-spacing"];
+
+function inlinePaint(src, dst) {
+  const a = src.querySelectorAll("*"), b = dst.querySelectorAll("*");
+  for (let i = 0; i < a.length; i++) {
+    const cs = getComputedStyle(a[i]);
+    PAINT.forEach(prop => {
+      const v = cs.getPropertyValue(prop);
+      if (v) b[i].setAttribute(prop, v.trim());
+    });
+  }
+}
+
+/* The figure's title, as the panel states it, with the colours and fonts the
+   page is using. Read from the live element rather than restated here, so the
+   saved figure says what the reader was looking at.
+   The title is drawn at export rather than inside the figure on screen, because
+   on screen the panel already shows it: drawing it in the SVG too would print it
+   twice. Doing it here also means it covers every figure, including any added
+   later, without each renderer having to remember. */
+function figureTitle(svg) {
+  const panel = svg.closest(".panel");
+  const t = panel && panel.querySelector(".ptitle");
+  if (!t) return null;
+  const text = panelTitle(panel);
+  if (!text) return null;
+  const cs = getComputedStyle(t);
+  const dot = t.querySelector(".dot");
+  return {
+    text,
+    font: cs.fontFamily,
+    size: Math.round(parseFloat(cs.fontSize) || 13),
+    weight: cs.fontWeight || "600",
+    fill: cs.color,
+    dot: dot ? getComputedStyle(dot).backgroundColor : null
+  };
+}
+
+/* A detached copy of a figure that stands on its own: its title, paint resolved
+   from the CSS custom properties it was using, explicit pixel size, and an
+   opaque ground so it is not transparent on whatever it is dropped onto. This is
+   the same object whether it is about to be rasterised into a PNG or saved as an
+   SVG -- the two formats differ only in what happens to it next. */
+function svgStandalone(svg) {
+  const NSS = "http://www.w3.org/2000/svg";
+  const vb = (svg.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
+  const w0 = vb[2] || svg.clientWidth, h0 = vb[3] || svg.clientHeight;
+
+  const clone = svg.cloneNode(true);
+  // Before anything is added or removed: inlinePaint walks the two trees in
+  // step and needs them to still match.
+  inlinePaint(svg, clone);
+  // The hit area is a transparent rect that exists only to catch the mouse; it
+  // is noise in a saved figure, and in an editor it is an invisible box on top
+  // of everything that has to be deleted before anything else can be selected.
+  clone.querySelectorAll('rect[fill="transparent"]').forEach(n => n.remove());
+
+  const title = figureTitle(svg);
+  const pad = 10, dotW = 9, dotGap = 7;
+
+  // A title can be wider than its figure -- the composition facets are a third
+  // of the page wide and carry the longest titles of any panel -- and a title
+  // that runs off the edge is a figure that cannot be identified. It wraps, and
+  // only if a single word still will not fit does the figure itself widen.
+  const indent = title && title.dot ? dotW + dotGap : 0;
+  const lineH = title ? Math.round(title.size * 1.3) : 0;
+  let lines = [], w = w0;
+  if (title) {
+    const cx = document.createElement("canvas").getContext("2d");
+    cx.font = `${title.weight} ${title.size}px ${title.font}`;
+    const room = Math.max(60, w0 - indent);
+    if (cx.measureText(title.text).width <= room) {
+      lines = [title.text];
+    } else {
+      let cur = "";
+      title.text.split(" ").forEach(word => {
+        const t = cur ? cur + " " + word : word;
+        if (cur && cx.measureText(t).width > room) { lines.push(cur); cur = word; }
+        else cur = t;
+      });
+      if (cur) lines.push(cur);
+    }
+    const widest = Math.max(...lines.map(l => cx.measureText(l).width));
+    w = Math.max(w0, Math.ceil(indent + widest));
+  }
+
+  const band = title ? lines.length * lineH + pad + 6 : 0;
+  const h = h0 + band;
+
+  clone.setAttribute("xmlns", NSS);
+  clone.setAttribute("width", w); clone.setAttribute("height", h);
+  clone.setAttribute("viewBox", `0 0 ${w} ${h}`);
+
+  if (band) {
+    // Everything the figure already drew moves down to make room for the band.
+    const g = document.createElementNS(NSS, "g");
+    g.setAttribute("transform", `translate(0 ${band})`);
+    while (clone.firstChild) g.append(clone.firstChild);
+    clone.append(g);
+  }
+
+
+  if (title) {
+    const baseY = pad + title.size * 0.78;
+    let x = 0;
+    if (title.dot) {
+      const d = document.createElementNS(NSS, "rect");
+      d.setAttribute("x", 0);
+      // centred on the text's own middle, not on its baseline
+      d.setAttribute("y", baseY - title.size * 0.35 - dotW / 2);
+      d.setAttribute("width", dotW); d.setAttribute("height", dotW);
+      d.setAttribute("fill", title.dot);
+      clone.append(d);
+      x = dotW + dotGap;
+    }
+    lines.forEach((line, i) => {
+      const tx = document.createElementNS(NSS, "text");
+      // Only the first line sits beside the dot; the rest align under it.
+      tx.setAttribute("x", i ? indent : x);
+      tx.setAttribute("y", baseY + i * lineH);
+      tx.setAttribute("font-family", title.font);
+      tx.setAttribute("font-size", title.size);
+      tx.setAttribute("font-weight", title.weight);
+      tx.setAttribute("fill", title.fill);
+      tx.textContent = line;
+      clone.append(tx);
+    });
+  }
+
+  // Breathing room on all four sides. Without it a figure placed straight into
+  // a document looks trimmed, with its axis labels against the edge.
+  const outer = document.createElementNS(NSS, "g");
+  outer.setAttribute("transform", `translate(${MARGIN} ${MARGIN})`);
+  while (clone.firstChild) outer.append(clone.firstChild);
+  clone.append(outer);
+
+  const W = w + 2 * MARGIN, Hh = h + 2 * MARGIN;
+  clone.setAttribute("width", W);
+  clone.setAttribute("height", Hh);
+  clone.setAttribute("viewBox", `0 0 ${W} ${Hh}`);
+  return {node: clone, w: W, h: Hh};
+}
+
+/* Figures are saved for documents and slides, which supply their own paper, so
+   a saved figure has no background of its own -- the PNG keeps an alpha channel
+   and the SVG has no backing rect.
+   The paint is taken from the light theme whatever the reader is using. A figure
+   exported in dark mode is near-white ink, which on a transparent background is
+   invisible on a white page: the reader would get a file that looks empty. The
+   swap is synchronous and the clone keeps the resolved colours, so the page
+   itself never repaints. */
+function withLightTheme(fn) {
+  const root = document.documentElement;
+  const had = root.hasAttribute("data-theme");
+  const was = root.getAttribute("data-theme");
+  root.setAttribute("data-theme", "light");
+  try {
+    return fn();
+  } finally {
+    if (had) root.setAttribute("data-theme", was);
+    else root.removeAttribute("data-theme");
+  }
+}
+
+const exportNode = svg => withLightTheme(() => svgStandalone(svg));
+
+const svgText = svg => '<?xml version="1.0" encoding="UTF-8"?>\n'
+  + new XMLSerializer().serializeToString(exportNode(svg).node) + "\n";
+
+function svgToCanvas(svg, scale) {
+  // The standalone copy is built first and synchronously, while the light theme
+  // is forced; only the rasterising waits.
+  const {node: clone, w, h} = exportNode(svg);
+  const xml = new XMLSerializer().serializeToString(clone);
+  return new Promise((resolve, reject) => {
+    const url = "data:image/svg+xml;base64," +
+      btoa(unescape(encodeURIComponent(xml)));
+    const img = new Image();
+    img.onload = () => {
+      const cvs = document.createElement("canvas");
+      cvs.width = Math.round(w * scale); cvs.height = Math.round(h * scale);
+      // No fill: the canvas starts transparent and stays that way.
+      cvs.getContext("2d").drawImage(img, 0, 0, cvs.width, cvs.height);
+      resolve(cvs);
+    };
+    img.onerror = () => reject(new Error("figure could not be rasterised"));
+    img.src = url;
+  });
+}
+
+const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "_")
+  .replace(/^_+|_+$/g, "").slice(0, 48);
+// The title row also holds the save control, whose labels change while saving,
+// so neither it nor a plain button contributes to the figure's name.
+const panelTitle = p => {
+  const t = p.querySelector(".ptitle");
+  if (!t) return "figure";
+  return [...t.childNodes]
+    .filter(n => n.nodeType === 3 || (n.nodeType === 1
+      && n.tagName !== "BUTTON" && !n.classList.contains("savectl")))
+    .map(n => n.textContent).join(" ").trim() || "figure";
+};
+
+/* The section a figure sits in is part of its name and part of its label.
+   Panel titles are not unique on their own: the probability track and the
+   sequence ribbon for one chain are both titled "Chain A — <id>", and without
+   the section they would write the same file, so saving one would overwrite the
+   other and the archive would silently hold one of the two. */
+const panelSection = panel => {
+  const s = panel.closest("section[data-nav]");
+  return s ? s.getAttribute("data-nav") : "";
+};
+const panelLabel = panel => {
+  const sec = panelSection(panel), t = panelTitle(panel);
+  return sec ? sec + " · " + t : t;
+};
+const panelFigName = (panel, ext) => stem(!!panel.querySelector("#map")) + "_"
+  + slug(panelSection(panel) + "_" + panelTitle(panel)) + "." + ext;
+
+/* A panel can be saved as an SVG when its figure IS an SVG. The attention maps
+   are drawn straight to a canvas -- one pixel per residue pair -- so they have
+   no vector form to save and offer PNG alone.
+   The figure is looked for in the plot area, and anything inside a button or the
+   save control is passed over: an icon in a title-row button is an SVG too, and
+   saving the icon in place of the figure would be a quiet, baffling failure. */
+const panelSvg = panel => {
+  if (panel.querySelector("canvas")) return null;
+  return panel.querySelector(".plot > svg")
+    || [...panel.querySelectorAll("svg")]
+         .find(s => !s.closest("button, .savectl, .ptitle")) || null;
+};
+
+// A panel offers a vector figure if it has one on the page or can build one.
+const panelHasSvg = panel => !!panelSvg(panel) || FIGURE_BUILDERS.has(panel);
+// ...and a figure of any kind if it also counts the raster attention maps.
+const panelHasFigure = panel =>
+  panelHasSvg(panel) || !!panel.querySelector("canvas");
+
+/* Hands `fn` an SVG for this panel and takes it away again afterwards.
+   A built figure has to be in the document while it is read: the paint comes
+   from CSS custom properties, and getComputedStyle resolves those against where
+   an element actually sits. It goes off to the side rather than being hidden,
+   because a display:none subtree is not what the page would have painted. */
+async function withFigureSvg(panel, fn) {
+  const live = panelSvg(panel);
+  if (live) return await fn(live);
+  const build = FIGURE_BUILDERS.get(panel);
+  if (!build) throw new Error("no vector figure in this panel");
+  const host = el("div", "offstage");
+  host.setAttribute("aria-hidden", "true");
+  host.append(build());
+  panel.append(host);
+  try {
+    return await fn(host.firstChild);
+  } finally {
+    host.remove();
+  }
+}
+
+async function panelToCanvas(panel) {
+  const native = panel.querySelector("canvas");
+    let cvs;
+    if (!native && panelHasSvg(panel)) {
+      // One figure per panel, live or built on demand.
+      return await withFigureSvg(panel, svg => svgToCanvas(svg, 2));
+    }
+    if (native) {
+      // Already a raster: copied onto a transparent ground with the same title
+      // band and margin the vector path adds. Only the attention maps take this
+      // branch, and they are switched off, so this is the one part of the
+      // export that no current figure exercises.
+      const t = withLightTheme(() => figureTitle(native));
+      const k = Math.max(1, Math.min(3, native.width / 800));
+      const size = t ? t.size * k : 0;
+      const band = t ? Math.round(size + 16 * k) : 0;
+      const m = Math.round(MARGIN * k);
+      cvs = document.createElement("canvas");
+      cvs.width = native.width + 2 * m;
+      cvs.height = native.height + band + 2 * m;
+      const cx = cvs.getContext("2d");   // transparent, and left that way
+      if (t) {
+        let x = m;
+        const baseY = m + 10 * k + size * 0.78;
+        if (t.dot) {
+          cx.fillStyle = t.dot;
+          cx.fillRect(m, baseY - size * 0.35 - 4.5 * k, 9 * k, 9 * k);
+          x = m + 16 * k;
+        }
+        cx.fillStyle = t.fill;
+        cx.font = `${t.weight} ${size}px ${t.font}`;
+        cx.textBaseline = "alphabetic";
+        cx.fillText(t.text, x, baseY);
+      }
+      cx.drawImage(native, m, band + m);
+    } else {
+      const svgs = [...panel.querySelectorAll("svg")]
+        .filter(s => !s.closest("button, .savectl, .ptitle"));
+      if (!svgs.length) throw new Error("nothing to export");
+      const parts = [];
+      for (const sv of svgs) parts.push(await svgToCanvas(sv, 2));
+      const w = Math.max(...parts.map(c => c.width));
+      const h = parts.reduce((a, c) => a + c.height, 0);
+      cvs = document.createElement("canvas");
+      cvs.width = w; cvs.height = h;
+      const cx = cvs.getContext("2d");
+      cx.fillStyle = css("--surface") || "#ffffff";
+      cx.fillRect(0, 0, w, h);
+      let y = 0;
+      parts.forEach(c => { cx.drawImage(c, 0, y); y += c.height; });
+    }
+  return cvs;
+}
+
+const canvasBlob = cvs => new Promise(res => cvs.toBlob(res, "image/png"));
+
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name; a.style.display = "none";
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 0);
+}
+
+/* `kind` is "png" or "svg". PNG is the one to paste into a slide or a message;
+   SVG is the one to open in a drawing program or put in a manuscript, where it
+   stays sharp at any size and its text is still text. */
+async function exportPanel(panel, btn, kind) {
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = "\u2026";
+  try {
+    if (kind === "svg") {
+      const text = await withFigureSvg(panel, svg => svgText(svg));
+      saveBlob(new Blob([text], {type: "image/svg+xml"}),
+               panelFigName(panel, "svg"));
+    } else {
+      saveBlob(await canvasBlob(await panelToCanvas(panel)),
+               panelFigName(panel, "png"));
+    }
+    btn.textContent = "Saved";
+  } catch (e) {
+    btn.textContent = "Failed";
+  }
+  setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 1800);
+}
+
+// every panel currently holding a figure, in page order
+const figurePanels = () => [...document.querySelectorAll(".panel")]
+  .filter(p => panelHasFigure(p) && p.querySelector(".ptitle"));
+
+/* A control on every panel that holds a figure, and on no panel that does not.
+   Panels are rebuilt when the pair changes, so this runs again after each
+   render; it also runs after a threshold change, because a figure can come and
+   go without its panel doing the same. The enrichment facets are the case: no
+   residue type reaches the minimum count at a high threshold, so the panel stays
+   and its figure does not, and a control offering to save nothing is a control
+   that fails when it is pressed. */
+function attachSaveControls() {
+  document.querySelectorAll(".panel").forEach(panel => {
+    const has = panelHasFigure(panel);
+    const ctl = panel.querySelector(".savectl");
+    // data-figure records which formats this panel can produce. It drives
+    // nothing on the page; it is here so that "every figure has a save control
+    // and nothing else does" is a property anyone can check from the outside,
+    // including a test, without reimplementing the rule and getting it wrong.
+    if (ctl && !has) { ctl.remove(); panel.removeAttribute("data-figure"); return; }
+    if (ctl) return;
+    if (!has) { panel.removeAttribute("data-figure"); return; }
+    const title = panel.querySelector(".ptitle");
+    if (!title) return;
+    // One control with two segments rather than two separate buttons: every
+    // panel has a title row, several already carry a Download TSV button, and a
+    // second full-width button on each would crowd them.
+    const box = el("div", "savectl");
+    if (!title.querySelector("button")) box.style.marginLeft = "auto";
+    box.append(el("span", "savelab", "Save"));
+    const kinds = panelHasSvg(panel) ? ["png", "svg"] : ["png"];
+    panel.setAttribute("data-figure", kinds.join(","));
+    kinds.forEach(k => {
+      const b = el("button", "savebtn", k.toUpperCase());
+      b.type = "button";
+      b.title = k === "svg"
+        ? "Save this figure as an SVG: vector, scalable, editable"
+        : "Save this figure as a PNG image";
+      b.addEventListener("click", () => exportPanel(panel, b, k));
+      box.append(b);
+    });
+    title.append(box);
+  });
+}
+
+/* ---------- wiring ---------- */
+function redrawAll() {
+  drawTiles(); drawMap(); drawPatches(); drawProv();
+  CH.forEach(ch => { drawTrack(ch); drawRibbon(ch); drawEnrich(ch); });
+  drawDist();
+  // After the figures, not before: these read which panels are currently
+  // holding one, and at a high threshold the enrichment facets hold none.
+  refreshParamLines();
+  attachSaveControls();
+  drawDownloads();
+}
+/* Everything that depends on WHICH pair is shown, as opposed to the threshold. */
+function renderPair() {
+  drawMeta(); drawPairPicker(); drawChains();
+  trackPanels(); ribbonPanels(); enrichPanels();
+  syncMinlen();          // a new pair has its own longest patch
+  redrawAll();
+  // attention does not depend on the threshold, so it is drawn here, not per tick
+  attInit(); drawHeadGrid(); drawAttMap(); drawAggMap();
+  attachSaveControls();
+  drawDownloads();   // again, now that the attention canvas exists
+}
+function selectPair(i) {
+  // Re-rendering empties the panels, which briefly shortens the document and makes
+  // the browser clamp the scroll position. Pin it across the rebuild so picking a
+  // pair never moves the viewport.
+  const y = window.scrollY;
+  const root = document.documentElement;
+  const prevBehavior = root.style.scrollBehavior;
+  root.style.scrollBehavior = "auto";
+  setPair(i);
+  renderPair();
+  window.scrollTo(0, y);
+  requestAnimationFrame(() => {
+    window.scrollTo(0, y);            // again once the charts have laid out
+    root.style.scrollBehavior = prevBehavior;
+  });
+}
+
+// the canvas bakes its colours at draw time, so it has to be redrawn on a theme flip
+const dark = window.matchMedia("(prefers-color-scheme: dark)");
+(dark.addEventListener ? dark.addEventListener.bind(dark, "change")
+                       : dark.addListener.bind(dark))(() => {
+  drawHeadGrid(); drawAttMap(); drawAggMap();
+});
+
+const thr = $("#thr"), thrBox = $("#thrval");
+const DEFAULT_THR = DATA.run.default_threshold;
+$("#deft").textContent = fx(DEFAULT_THR);
+thrBox.value = fx(DEFAULT_THR);
+const reset = $("#thrreset");
+reset.textContent = "Reset to " + fx(DEFAULT_THR);
+reset.title = "Back to the service default threshold";
+const syncReset = () => { reset.disabled = Math.abs(THR - DEFAULT_THR) < 1e-9; };
+
+/* Minimum patch length. The ceiling is the longest patch actually present at the
+   current threshold: above that every patch is filtered out and the report goes
+   blank, which is never what anyone wants. Raising the threshold shortens the
+   longest patch, so the ceiling moves and the value is re-clamped with it. */
+const minlenIn = $("#minlen"), minlenRange = $("#minlenrange");
+function longestPatch() {
+  return Math.max(1, ...CH.map(ch => {
+    const pts = patches(ch, THR, 1);
+    return pts.length ? Math.max(...pts.map(r => r.len)) : 1;
+  }));
+}
+function syncMinlen() {
+  const hi = longestPatch();
+  minlenIn.max = String(hi);
+  MINLEN = Math.max(1, Math.min(hi, MINLEN_WANT));
+  minlenIn.value = String(MINLEN);
+  minlenRange.textContent = hi > 1 ? "1–" + hi : "1 only";
+  minlenIn.disabled = hi === 1;
+  minlenIn.title = "Longest patch at t = " + fx(THR) + " is " + hi + " aa";
+}
+
+function applyThreshold(v, {fromBox = false} = {}) {
+  THR = Math.max(0.01, Math.min(0.99, v));
+  thr.value = String(THR);
+  if (!fromBox) thrBox.value = fx(THR);
+  syncReset();
+  syncMinlen();
+  redrawAll();
+}
+thr.addEventListener("input", () => applyThreshold(parseFloat(thr.value)));
+
+// the box and the slider are two views of one value; typing is clamped on commit
+thrBox.addEventListener("input", () => {
+  const v = parseFloat(thrBox.value);
+  if (Number.isFinite(v) && v >= 0.01 && v <= 0.99) applyThreshold(v, {fromBox: true});
+});
+const commitThr = () => {
+  const v = parseFloat(thrBox.value);
+  applyThreshold(Number.isFinite(v) ? v : DEFAULT_THR);
+  thrBox.value = fx(THR);
+};
+thrBox.addEventListener("change", commitThr);
+thrBox.addEventListener("blur", commitThr);
+reset.addEventListener("click", () => applyThreshold(DEFAULT_THR));
+syncReset();
+
+// `input` fires on the spinner arrows too; typing is clamped on commit so that a
+// half-typed number is not snapped away mid-keystroke
+minlenIn.addEventListener("input", () => {
+  const v = parseInt(minlenIn.value, 10);
+  if (!Number.isFinite(v)) return;
+  const hi = longestPatch();
+  if (v >= 1 && v <= hi) { MINLEN_WANT = v; MINLEN = v; redrawAll(); }
+});
+const commitMinlen = () => {
+  const v = parseInt(minlenIn.value, 10);
+  if (Number.isFinite(v)) MINLEN_WANT = Math.max(1, v);
+  syncMinlen();
+  redrawAll();
+};
+minlenIn.addEventListener("change", commitMinlen);
+minlenIn.addEventListener("blur", commitMinlen);
+[["#dlall-png", ["png"]], ["#dlall-svg", ["svg"]], ["#dlall-both", ["svg", "png"]]]
+  .forEach(([sel, formats]) => {
+    const b = $(sel);
+    if (b) b.addEventListener("click", e => downloadAll(e.currentTarget, formats));
+  });
+
+// first paint, once every control above exists
+renderPair();
+
+/* The two sticky bars. Each gets a shadow only while actually stuck, so it reads
+   as floating over the report and as a plain panel when in place. The controls
+   sit below the pair selector, so they clear whatever height it is taking. */
+(function stickyBars() {
+  const pick = $("#pairpick"), bar = $("#controls");
+
+  // keep --pickh equal to the selector's real height, including when it is hidden
+  // (one pair), when it wraps to two rows, or when the window is resized
+  const root = document.documentElement;
+  // no gap between the two bars: content scrolling through a gap looks like a glitch
+  const measure = () => {
+    const ph = pick.hidden ? 0 : pick.getBoundingClientRect().height;
+    root.style.setProperty("--pickh", ph + "px");
+    // total height the bars occupy, so anchor jumps can clear them
+    root.style.setProperty("--stickyh", (ph + bar.getBoundingClientRect().height) + "px");
+  };
+  measure();
+  if ("ResizeObserver" in window) {
+    const ro = new ResizeObserver(measure);
+    ro.observe(pick); ro.observe(bar);
+  }
+  window.addEventListener("resize", measure);
+
+  if (!("IntersectionObserver" in window)) return;
+  const watch = (elt, offset) => {
+    const sentinel = document.createElement("div");
+    sentinel.setAttribute("aria-hidden", "true");
+    sentinel.style.cssText = "position:absolute;height:1px;width:1px;";
+    elt.parentNode.insertBefore(sentinel, elt);
+    new IntersectionObserver(([e]) => elt.classList.toggle("stuck", !e.isIntersecting),
+      { rootMargin: offset + " 0px 0px 0px", threshold: 0 }).observe(sentinel);
+  };
+  watch(pick, "-14px");
+  watch(bar, "-14px");
+})();
+
+let rt;
+new ResizeObserver(() => {
+  clearTimeout(rt);
+  rt = setTimeout(() => {
+    drawMap(); drawDist(); drawAttMap(); drawAggMap();
+    CH.forEach(ch => { drawTrack(ch); drawRibbon(ch); drawEnrich(ch); });
+    // A redraw can add or remove a figure, so the controls are reconciled here
+    // too; this observer fires once on its own when it starts watching.
+    refreshParamLines();
+    attachSaveControls();
+  }, 90);
+}).observe(document.querySelector(".wrap"));
+</script>

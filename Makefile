@@ -60,10 +60,23 @@ $(BIN_DIR)/predict_ppi: service-scripts/predict_ppi.py
 	$(WRAP_PYTHON_SCRIPT) '$$KB_TOP/modules/$(CURRENT_DIR)/$<' $@
 
 #
-# ppi_report is stdlib-only, but it is wrapped against the same conda env as
+# build_report is stdlib-only, but it is wrapped against the same conda env as
 # predict_ppi rather than the runtime python: it runs inside the CEPI-PPI
 # container as part of the job, where /opt/conda-cepi-ppi is the interpreter
 # guaranteed to be present.
+#
+# It reads ppi_report_template.html from its own directory. The wrapper runs it
+# out of the module tree, so the template is already beside it and needs no
+# deploy step of its own here; deploy-local-tools, which copies the script
+# somewhere else, does have to carry the template along.
+#
+$(BIN_DIR)/build_report: service-scripts/build_report.py
+	export KB_CONDA_ENV=$(PPI_CONDA_ENV); \
+	$(WRAP_PYTHON_SCRIPT) '$$KB_TOP/modules/$(CURRENT_DIR)/$<' $@
+
+#
+# Superseded by build_report and no longer invoked by App-CEPI-PPI.pl. Still
+# built so it can be run by hand against an existing job directory.
 #
 $(BIN_DIR)/ppi_report: service-scripts/ppi_report.py
 	export KB_CONDA_ENV=$(PPI_CONDA_ENV); \
@@ -80,10 +93,11 @@ deploy-local-tools:
 	export KB_TOP=$(TARGET); \
 	export KB_RUNTIME=$(DEPLOY_RUNTIME); \
 	export KB_CONDA_ENV=$(PPI_CONDA_ENV); \
-	for script in predict_ppi ppi_report ; do \
+	for script in predict_ppi build_report ppi_report ; do \
 	    cp service-scripts/$$script.py $(TARGET)/pybin; \
 	    $(WRAP_PYTHON_SCRIPT) "$$sbase/pybin/$$script.py" $(TARGET)/bin/$$script; \
-	done
+	done; \
+	cp service-scripts/ppi_report_template.html $(TARGET)/pybin
 
 
 

@@ -1,0 +1,7 @@
+# macOS Finder metadata, written into any folder the Finder displays.
+.DS_Store
+
+# Byte-compiled Python, created by running or importing the service scripts
+# from inside the module directory.
+__pycache__/
+*.py[cod]

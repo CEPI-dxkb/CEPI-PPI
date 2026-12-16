@@ -255,7 +255,11 @@ sub run_app
     # A failed report must not fail the job: the predictions are the product
     # and they are already on disk at this point.
     #
-    my @report_cmd = ("ppi_report", "config.json");
+    # build_report replaced ppi_report here. ppi_report.py is still in the
+    # module and still builds, so it can be run by hand over an existing job
+    # directory, but nothing in the service calls it any more.
+    #
+    my @report_cmd = ("build_report", "config.json");
     print STDERR "Run: @report_cmd\n";
     if (!IPC::Run::run(\@report_cmd))
     {
